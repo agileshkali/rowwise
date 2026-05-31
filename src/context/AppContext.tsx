@@ -1,10 +1,11 @@
 import React, { createContext, useContext, useState, useCallback } from 'react'
-import { FileState, PreviewState, IssueState, DetectedIssue, FixedIssue, IssueType } from '../types/ui-state'
+import { FileState, PreviewState, DetectedIssue, FixedIssue, IssueType } from '../types/ui-state'
 
 interface AppContextType {
   // Navigation
   currentScreen: 'upload' | 'analysis' | 'review-fix' | 'export'
   goToScreen: (screen: 'upload' | 'analysis' | 'review-fix' | 'export') => void
+  goBack: () => void
 
   // File state
   file: FileState | null
@@ -51,6 +52,17 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setCurrentScreen(screen)
   }, [])
 
+  const goBack = useCallback(() => {
+    setCurrentScreen(prev => {
+      switch (prev) {
+        case 'analysis':  return 'upload'
+        case 'review-fix': return 'analysis'
+        case 'export':    return 'review-fix'
+        default:          return 'upload'
+      }
+    })
+  }, [])
+
   const addFixedIssue = useCallback((issue: FixedIssue) => {
     setFixedIssues(prev => [...prev, issue])
   }, [])
@@ -83,6 +95,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const value: AppContextType = {
     currentScreen,
     goToScreen,
+    goBack,
     file,
     setFile,
     preview,

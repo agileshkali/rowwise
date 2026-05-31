@@ -2,9 +2,10 @@ import { useState } from 'react'
 import { useApp } from '../context/AppContext'
 import { useFileWorkflow } from '../hooks/useFileWorkflow'
 import { colors, spacing, layout } from '../styles/design-tokens'
+import { BackButton } from '../components/BackButton'
 
 export function ExportScreen() {
-  const { reset, fixedIssues, file } = useApp()
+  const { reset, fixedIssues, file, goBack } = useApp()
   const { downloadFile } = useFileWorkflow()
   const [isDownloading, setIsDownloading] = useState(false)
   const [error, setError] = useState<string>()
@@ -30,6 +31,9 @@ export function ExportScreen() {
         textAlign: 'center',
       }}
     >
+      <div style={{ textAlign: 'left' }}>
+        <BackButton onClick={goBack} label="Back to Review" />
+      </div>
       {/* Success icon */}
       <div
         style={{

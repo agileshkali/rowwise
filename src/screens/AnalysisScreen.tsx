@@ -3,9 +3,10 @@ import { useApp } from '../context/AppContext'
 import { useFileWorkflow } from '../hooks/useFileWorkflow'
 import { colors, spacing, layout } from '../styles/design-tokens'
 import { DetectedIssue } from '../types/ui-state'
+import { BackButton } from '../components/BackButton'
 
 export function AnalysisScreen() {
-  const { file, detectedIssues, goToScreen } = useApp()
+  const { file, detectedIssues, goToScreen, goBack } = useApp()
   const { loadPreview } = useFileWorkflow()
   const [isNavigating, setIsNavigating] = useState(false)
 
@@ -38,6 +39,7 @@ export function AnalysisScreen() {
       }}
     >
       <div style={{ width: '100%', maxWidth: layout.contentMaxWidth }}>
+        <BackButton onClick={goBack} label="Upload Another File" />
 
         {/* File metadata */}
         <div

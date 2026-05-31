@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useApp } from '../context/AppContext'
 import { useApp as useAppInner } from '../context/AppContext'
+import { BackButton } from '../components/BackButton'
 import { useFileWorkflow } from '../hooks/useFileWorkflow'
 import { colors, spacing } from '../styles/design-tokens'
 import { IssuePanel } from '../components/IssuePanel'
@@ -15,6 +16,7 @@ export function ReviewFixScreen() {
     isFixing,
     currentlyFixing,
     preview,
+    goBack,
   } = useApp()
   const { fixByType, fixAll, goToExport } = useFileWorkflow()
   const [showAdvancedDedupe, setShowAdvancedDedupe] = useState(false)
@@ -40,6 +42,9 @@ export function ReviewFixScreen() {
         gap: spacing.md,
       }}
     >
+      {/* Back button */}
+      <BackButton onClick={goBack} label="Back to Analysis" />
+
       {/* Issue summary — auto height */}
       <IssuePanel
         detectedIssues={detectedIssues}
