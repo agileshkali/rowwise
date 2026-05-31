@@ -9,6 +9,7 @@ export type AnalysisResult = {
   delimiter: string
   encoding: string
   encodingConfidence: number
+  emptyRowCount: number
   duplicateEstimate: number
   malformedRowCount: number
   rowsWithMissingColumns: number

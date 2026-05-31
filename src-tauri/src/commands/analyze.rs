@@ -30,6 +30,7 @@ pub async fn analyze_file(file_path: String) -> Result<AnalysisResult, String> {
     delimiter: metadata.delimiter.to_string(),
     encoding: metadata.encoding,
     encoding_confidence: metadata.encoding_confidence,
+    empty_row_count: metadata.empty_row_count,
     duplicate_estimate: metadata.duplicate_count,
     malformed_row_count: metadata.malformed_row_count,
     rows_with_missing_columns: metadata.rows_with_missing_columns,

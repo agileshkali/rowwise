@@ -69,12 +69,12 @@ export function useFileWorkflow() {
       })
     }
 
-    if (analysis.malformedRowCount > 0 && analysis.rowsWithMissingColumns === 0) {
+    if (analysis.emptyRowCount > 0) {
       issues.push({
         type: 'empty-rows',
         detected: true,
         message: 'Empty Rows',
-        count: analysis.malformedRowCount,
+        count: analysis.emptyRowCount,
         severity: 'warning',
       })
     }

@@ -32,8 +32,8 @@ impl FileAnalysisService {
     // Detect delimiter from decoded content
     let delimiter = Self::detect_delimiter(&content);
 
-    // Count rows, columns, and duplicates in a single pass
-    let (row_count, column_count, missing_cols, extra_cols, duplicate_count) =
+    // Count rows, columns, empty rows, and duplicates in a single pass
+    let (row_count, column_count, missing_cols, extra_cols, empty_row_count, duplicate_count) =
       Self::count_rows_and_columns(&content, delimiter)?;
 
     Ok(FileMetadata {
@@ -47,6 +47,7 @@ impl FileAnalysisService {
       delimiter,
       encoding,
       encoding_confidence: confidence,
+      empty_row_count,
       duplicate_count,
       malformed_row_count: missing_cols + extra_cols,
       rows_with_missing_columns: missing_cols,
@@ -76,8 +77,8 @@ impl FileAnalysisService {
     }
   }
 
-  /// Count rows, columns, structure issues, and duplicates in a single pass
-  fn count_rows_and_columns(content: &str, delimiter: char) -> Result<(usize, usize, usize, usize, usize), String> {
+  /// Count rows, columns, structure issues, empty rows, and duplicates in a single pass
+  fn count_rows_and_columns(content: &str, delimiter: char) -> Result<(usize, usize, usize, usize, usize, usize), String> {
     let bytes = content.as_bytes().to_vec();
     let cursor = Cursor::new(bytes);
 
@@ -88,6 +89,7 @@ impl FileAnalysisService {
 
     let mut missing_column_rows = 0;
     let mut extra_column_rows = 0;
+    let mut empty_row_count = 0;
     let mut seen: HashSet<String> = HashSet::new();
     let mut duplicate_count = 0;
 
@@ -101,15 +103,23 @@ impl FileAnalysisService {
       match result {
         Ok(record) => {
           row_count += 1;
-          let col_count = record.len();
 
+          // A row is empty when every field is blank after trimming.
+          // Count it separately and exclude it from duplicate detection —
+          // blank rows produce identical keys and would corrupt the duplicate count.
+          let is_empty = record.iter().all(|f| f.trim().is_empty());
+          if is_empty {
+            empty_row_count += 1;
+            continue;
+          }
+
+          let col_count = record.len();
           if col_count < column_count {
             missing_column_rows += 1;
           } else if col_count > column_count {
             extra_column_rows += 1;
           }
 
-          // Build a row key for duplicate detection
           let key = record.iter().collect::<Vec<_>>().join("\x1F");
           if !seen.insert(key) {
             duplicate_count += 1;
@@ -122,10 +132,10 @@ impl FileAnalysisService {
       }
     }
 
-    println!("Total rows: {}, missing cols: {}, extra cols: {}, duplicates: {}",
-      row_count, missing_column_rows, extra_column_rows, duplicate_count);
+    println!("Total rows: {}, empty: {}, missing cols: {}, extra cols: {}, duplicates: {}",
+      row_count, empty_row_count, missing_column_rows, extra_column_rows, duplicate_count);
 
-    Ok((row_count, column_count, missing_column_rows, extra_column_rows, duplicate_count))
+    Ok((row_count, column_count, missing_column_rows, extra_column_rows, empty_row_count, duplicate_count))
   }
 
 }
@@ -138,6 +148,7 @@ pub struct FileMetadata {
   pub delimiter: char,
   pub encoding: String,
   pub encoding_confidence: f32,
+  pub empty_row_count: usize,
   pub duplicate_count: usize,
   pub malformed_row_count: usize,
   pub rows_with_missing_columns: usize,
