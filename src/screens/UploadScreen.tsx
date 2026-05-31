@@ -1,5 +1,6 @@
-import { useState } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { open } from '@tauri-apps/plugin-dialog'
+import { getCurrentWebviewWindow } from '@tauri-apps/api/webviewWindow'
 import { useFileWorkflow } from '../hooks/useFileWorkflow'
 import { colors, spacing } from '../styles/design-tokens'
 import { LoadingSpinner } from '../components/LoadingSpinner'
@@ -9,6 +10,8 @@ export function UploadScreen() {
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState<string>()
   const [isDragging, setIsDragging] = useState(false)
+  // Prevent handleFilePath from changing identity and re-registering the listener
+  const handleFilePathRef = useRef<((path: string) => Promise<void>) | undefined>(undefined)
 
   const handleFilePath = async (filePath: string) => {
     if (!filePath) return
@@ -23,41 +26,39 @@ export function UploadScreen() {
     }
   }
 
+  // Keep ref current so the listener below always calls the latest version
+  handleFilePathRef.current = handleFilePath
+
+  // Register Tauri native drag-drop — the only reliable way to get file paths
+  // in WebView2. Browser File.path is undefined by design in web security model.
+  useEffect(() => {
+    let unlisten: (() => void) | undefined
+
+    getCurrentWebviewWindow()
+      .onDragDropEvent(event => {
+        const payload = event.payload
+        if (payload.type === 'enter' || payload.type === 'over') {
+          setIsDragging(true)
+        } else if (payload.type === 'leave') {
+          setIsDragging(false)
+        } else if (payload.type === 'drop') {
+          setIsDragging(false)
+          if (payload.paths.length > 0) {
+            handleFilePathRef.current?.(payload.paths[0])
+          }
+        }
+      })
+      .then(fn => { unlisten = fn })
+
+    return () => { unlisten?.() }
+  }, []) // empty deps — listener registered once, uses ref for callback
+
   const handleSelectFile = async () => {
     const selected = await open({
       multiple: false,
       filters: [{ name: 'CSV Files', extensions: ['csv', 'tsv'] }],
     })
     if (typeof selected === 'string') await handleFilePath(selected)
-  }
-
-  const handleDragOver = (e: React.DragEvent) => {
-    e.preventDefault()
-    e.stopPropagation()
-    setIsDragging(true)
-  }
-
-  const handleDragLeave = (e: React.DragEvent) => {
-    e.preventDefault()
-    e.stopPropagation()
-    setIsDragging(false)
-  }
-
-  const handleDrop = async (e: React.DragEvent) => {
-    e.preventDefault()
-    e.stopPropagation()
-    setIsDragging(false)
-
-    const file = e.dataTransfer.files[0]
-    if (!file) return
-
-    // In Tauri's webview the File object carries a .path property
-    const path = (file as any).path
-    if (path) {
-      await handleFilePath(path)
-    } else {
-      setError('Could not read file path. Use the Select File button instead.')
-    }
   }
 
   if (isLoading) {
@@ -67,7 +68,7 @@ export function UploadScreen() {
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          height: 'calc(100vh - 80px)',
+          height: '100%',
         }}
       >
         <LoadingSpinner size="large" message="Analyzing file..." />
@@ -82,8 +83,11 @@ export function UploadScreen() {
         gap: spacing.xxl,
         alignItems: 'center',
         width: '100%',
-        minHeight: 'calc(100vh - 80px)',
+        height: '100%',
         boxSizing: 'border-box',
+        padding: '32px 24px',
+        maxWidth: '1200px',
+        margin: '0 auto',
       }}
     >
       {/* Left — Privacy messaging */}
@@ -97,14 +101,7 @@ export function UploadScreen() {
         }}
       >
         <div>
-          <h1
-            style={{
-              color: colors.textPrimary,
-              fontSize: '26px',
-              fontWeight: 700,
-              marginBottom: spacing.sm,
-            }}
-          >
+          <h1 style={{ color: colors.textPrimary, fontSize: '26px', fontWeight: 700, marginBottom: spacing.sm }}>
             Privacy First
           </h1>
           <p style={{ color: colors.textSecondary, fontSize: '14px', lineHeight: 1.6, margin: 0 }}>
@@ -113,21 +110,10 @@ export function UploadScreen() {
         </div>
 
         <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: spacing.sm }}>
-          {[
-            'No uploads',
-            'No cloud processing',
-            'No account required',
-            'Everything runs locally',
-          ].map(item => (
+          {['No uploads', 'No cloud processing', 'No account required', 'Everything runs locally'].map(item => (
             <li
               key={item}
-              style={{
-                color: colors.textSecondary,
-                fontSize: '13px',
-                display: 'flex',
-                alignItems: 'center',
-                gap: spacing.sm,
-              }}
+              style={{ color: colors.textSecondary, fontSize: '13px', display: 'flex', alignItems: 'center', gap: spacing.sm }}
             >
               <span style={{ color: colors.success, fontWeight: 700 }}>✓</span>
               {item}
@@ -147,26 +133,16 @@ export function UploadScreen() {
       {/* Right — Drop zone */}
       <div style={{ flex: 1, minWidth: 0 }}>
         <div
-          onDragOver={handleDragOver}
-          onDragLeave={handleDragLeave}
-          onDrop={handleDrop}
           style={{
-            padding: `${spacing.xxl} ${spacing.xxl}`,
+            padding: spacing.xxl,
             border: `2px dashed ${isDragging ? colors.actionPrimary : colors.border}`,
             borderRadius: '12px',
             textAlign: 'center',
-            backgroundColor: isDragging ? 'rgba(59, 130, 246, 0.04)' : colors.backgroundCard,
+            backgroundColor: isDragging ? 'rgba(59, 130, 246, 0.05)' : colors.backgroundCard,
             transition: 'border-color 150ms, background-color 150ms',
           }}
         >
-          <h3
-            style={{
-              color: colors.textPrimary,
-              fontSize: '18px',
-              fontWeight: 600,
-              marginBottom: spacing.md,
-            }}
-          >
+          <h3 style={{ color: colors.textPrimary, fontSize: '18px', fontWeight: 600, marginBottom: spacing.md }}>
             Upload a CSV File
           </h3>
 

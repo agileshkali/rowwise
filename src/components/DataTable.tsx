@@ -12,13 +12,14 @@ interface DataTableProps {
   headers: string[]
   rows: string[][]
   totalRows: number
+  fillHeight?: boolean  // true = fill parent container, false = fixed 480px
 }
 
 const ROW_HEIGHT = 36
 const HEADER_HEIGHT = 40
 const TABLE_HEIGHT = 480
 
-export function DataTable({ headers, rows, totalRows }: DataTableProps) {
+export function DataTable({ headers, rows, totalRows, fillHeight = false }: DataTableProps) {
   const containerRef = useRef<HTMLDivElement>(null)
 
   const columns = useMemo<ColumnDef<string[]>[]>(() => {
@@ -70,7 +71,7 @@ export function DataTable({ headers, rows, totalRows }: DataTableProps) {
       <div
         ref={containerRef}
         style={{
-          height: `${TABLE_HEIGHT}px`,
+          height: fillHeight ? '100%' : `${TABLE_HEIGHT}px`,
           overflowY: 'auto',
           overflowX: 'auto',
           willChange: 'transform',

@@ -18,8 +18,11 @@ function AppContent() {
     }
   }
 
+  // upload + review-fix fill the viewport; analysis + export are short scroll pages
+  const mode = (currentScreen === 'upload' || currentScreen === 'review-fix') ? 'fill' : 'scroll'
+
   return (
-    <AppLayout>
+    <AppLayout mode={mode}>
       {renderScreen()}
     </AppLayout>
   )

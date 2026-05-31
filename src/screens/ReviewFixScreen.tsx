@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useApp } from '../context/AppContext'
+import { useApp as useAppInner } from '../context/AppContext'
 import { useFileWorkflow } from '../hooks/useFileWorkflow'
 import { colors, spacing } from '../styles/design-tokens'
 import { IssuePanel } from '../components/IssuePanel'
@@ -19,30 +20,32 @@ export function ReviewFixScreen() {
   const [showAdvancedDedupe, setShowAdvancedDedupe] = useState(false)
   const [isExporting, setIsExporting] = useState(false)
 
-  const handleFixIssue = async (type: IssueType) => {
-    await fixByType(type)
-  }
-
-  const handleFixAll = async () => {
-    await fixAll()
-  }
-
+  const handleFixIssue = async (type: IssueType) => { await fixByType(type) }
+  const handleFixAll = async () => { await fixAll() }
   const handleShowAdvanced = (type: IssueType) => {
     if (type === 'duplicates') setShowAdvancedDedupe(true)
   }
-
   const handleExport = async () => {
     setIsExporting(true)
-    try {
-      await exportFile()
-    } finally {
-      setIsExporting(false)
-    }
+    try { await exportFile() } finally { setIsExporting(false) }
   }
 
   return (
-    <div>
-      {/* Issue Summary */}
+    // Fill the entire available height as a flex column
+    <div
+      style={{
+        display: 'flex',
+        flexDirection: 'column',
+        height: '100%',
+        padding: '24px',
+        maxWidth: '1200px',
+        margin: '0 auto',
+        width: '100%',
+        boxSizing: 'border-box',
+        gap: spacing.md,
+      }}
+    >
+      {/* Issue summary — auto height */}
       <IssuePanel
         detectedIssues={detectedIssues}
         fixedIssues={fixedIssues}
@@ -53,33 +56,20 @@ export function ReviewFixScreen() {
         showAdvanced={handleShowAdvanced}
       />
 
-      {/* Preview */}
-      <div style={{ marginBottom: spacing.lg }}>
-        <div
-          style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'baseline',
-            marginBottom: spacing.md,
-          }}
-        >
-          <h3
-            style={{
-              color: colors.textPrimary,
-              fontSize: '14px',
-              fontWeight: 600,
-              margin: 0,
-            }}
-          >
-            Preview
-          </h3>
-          {preview.totalRows > 0 && (
-            <span style={{ fontSize: '12px', color: colors.textSecondary }}>
-              {preview.totalRows.toLocaleString()} rows · {preview.headers.length} columns
-            </span>
-          )}
-        </div>
+      {/* Preview header — auto height */}
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
+        <h3 style={{ color: colors.textPrimary, fontSize: '14px', fontWeight: 600, margin: 0 }}>
+          Preview
+        </h3>
+        {preview.totalRows > 0 && (
+          <span style={{ fontSize: '12px', color: colors.textSecondary }}>
+            {preview.totalRows.toLocaleString()} rows · {preview.headers.length} columns
+          </span>
+        )}
+      </div>
 
+      {/* Table — flex: 1 fills all remaining space */}
+      <div style={{ flex: 1, minHeight: 0, overflow: 'hidden' }}>
         {preview.isLoading ? (
           <LoadingSpinner message="Loading preview..." />
         ) : preview.error ? (
@@ -100,12 +90,29 @@ export function ReviewFixScreen() {
             headers={preview.headers}
             rows={preview.rows}
             totalRows={preview.totalRows}
+            fillHeight
           />
         )}
       </div>
 
-      {/* Export CTA */}
-      <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: spacing.md }}>
+      {/* Footer row — Export CTA + Dedupe-by-column hint */}
+      <div
+        style={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          paddingTop: spacing.sm,
+          borderTop: `1px solid ${colors.border}`,
+        }}
+      >
+        <button
+          className="btn-secondary"
+          onClick={() => setShowAdvancedDedupe(true)}
+          style={{ fontSize: '12px', color: colors.textSecondary }}
+        >
+          Deduplicate by Column
+        </button>
+
         <button
           className="btn-primary"
           onClick={handleExport}
@@ -116,7 +123,6 @@ export function ReviewFixScreen() {
         </button>
       </div>
 
-      {/* Advanced Dedupe Modal */}
       {showAdvancedDedupe && (
         <DedupeByColumnModal
           headers={preview.headers}
@@ -127,9 +133,7 @@ export function ReviewFixScreen() {
   )
 }
 
-// ─── Advanced dedupe by column modal ─────────────────────────────────────────
-
-import { useApp as useAppInner } from '../context/AppContext'
+// ─── Dedupe by column modal ───────────────────────────────────────────────────
 
 function DedupeByColumnModal({
   headers,
@@ -144,9 +148,7 @@ function DedupeByColumnModal({
   const [error, setError] = useState<string>()
 
   const toggle = (col: string) =>
-    setSelected(prev =>
-      prev.includes(col) ? prev.filter(c => c !== col) : [...prev, col],
-    )
+    setSelected(prev => prev.includes(col) ? prev.filter(c => c !== col) : [...prev, col])
 
   const handleApply = async () => {
     if (!file || selected.length === 0) return
@@ -169,12 +171,17 @@ function DedupeByColumnModal({
       })
       removeDetectedIssue('duplicates')
 
-      // Refresh preview from cleaned file
       const preview = await invoke<{ headers: string[]; rows: string[][]; totalRows: number; previewRowCount: number }>(
         'get_preview',
         { filePath: result.tempFilePath, limit: 500 },
       )
-      setPreview({ isLoading: false, headers: preview.headers, rows: preview.rows, totalRows: preview.totalRows, previewRowCount: preview.previewRowCount })
+      setPreview({
+        isLoading: false,
+        headers: preview.headers,
+        rows: preview.rows,
+        totalRows: preview.totalRows,
+        previewRowCount: preview.previewRowCount,
+      })
       onClose()
     } catch (err) {
       setError(String(err))
@@ -216,15 +223,7 @@ function DedupeByColumnModal({
           </h3>
           <button
             onClick={onClose}
-            style={{
-              background: 'none',
-              border: 'none',
-              color: colors.textSecondary,
-              fontSize: '20px',
-              cursor: 'pointer',
-              padding: '0 4px',
-              minHeight: 'auto',
-            }}
+            style={{ background: 'none', border: 'none', color: colors.textSecondary, fontSize: '20px', cursor: 'pointer', padding: '0 4px', minHeight: 'auto' }}
           >
             ×
           </button>
@@ -234,15 +233,7 @@ function DedupeByColumnModal({
           Select which columns identify duplicates. Rows with identical values in these columns will be removed.
         </p>
 
-        <div
-          style={{
-            display: 'flex',
-            flexDirection: 'column',
-            gap: spacing.sm,
-            overflowY: 'auto',
-            maxHeight: '300px',
-          }}
-        >
+        <div style={{ display: 'flex', flexDirection: 'column', gap: spacing.sm, overflowY: 'auto', maxHeight: '300px' }}>
           {headers.map(col => (
             <label
               key={col}
@@ -251,9 +242,7 @@ function DedupeByColumnModal({
                 alignItems: 'center',
                 gap: spacing.sm,
                 padding: spacing.sm,
-                backgroundColor: selected.includes(col)
-                  ? 'rgba(59, 130, 246, 0.08)'
-                  : colors.background,
+                backgroundColor: selected.includes(col) ? 'rgba(59, 130, 246, 0.08)' : colors.background,
                 border: `1px solid ${selected.includes(col) ? colors.actionPrimary : colors.border}`,
                 borderRadius: '6px',
                 cursor: 'pointer',
@@ -274,24 +263,11 @@ function DedupeByColumnModal({
           ))}
         </div>
 
-        {error && (
-          <p style={{ color: colors.error, fontSize: '13px', margin: 0 }}>{error}</p>
-        )}
+        {error && <p style={{ color: colors.error, fontSize: '13px', margin: 0 }}>{error}</p>}
 
         <div style={{ display: 'flex', gap: spacing.md }}>
-          <button
-            className="btn-secondary"
-            onClick={onClose}
-            style={{ flex: 1 }}
-          >
-            Cancel
-          </button>
-          <button
-            className="btn-primary"
-            onClick={handleApply}
-            disabled={selected.length === 0 || isRunning}
-            style={{ flex: 1 }}
-          >
+          <button className="btn-secondary" onClick={onClose} style={{ flex: 1 }}>Cancel</button>
+          <button className="btn-primary" onClick={handleApply} disabled={selected.length === 0 || isRunning} style={{ flex: 1 }}>
             {isRunning ? 'Applying...' : 'Apply'}
           </button>
         </div>
