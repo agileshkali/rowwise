@@ -1,33 +1,16 @@
-import { colors } from '../styles/design-tokens'
-
 interface BackButtonProps {
   onClick: () => void
   label?: string
 }
 
+// Secondary CTA — same visual weight as "Deduplicate by Column".
+// Used as top-right navigation on every screen except Upload.
 export function BackButton({ onClick, label = 'Back' }: BackButtonProps) {
   return (
-    <button
-      onClick={onClick}
-      style={{
-        display: 'inline-flex',
-        alignItems: 'center',
-        gap: '6px',
-        background: 'none',
-        border: 'none',
-        color: colors.textSecondary,
-        fontSize: '13px',
-        fontWeight: 500,
-        cursor: 'pointer',
-        padding: '4px 0',
-        marginBottom: '20px',
-        minHeight: 'auto',
-        transition: 'color 150ms',
-      }}
-      onMouseEnter={e => { (e.currentTarget as HTMLElement).style.color = colors.textPrimary }}
-      onMouseLeave={e => { (e.currentTarget as HTMLElement).style.color = colors.textSecondary }}
-    >
-      ← {label}
-    </button>
+    <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: '16px' }}>
+      <button className="btn-secondary" onClick={onClick} style={{ fontSize: '13px' }}>
+        ← {label}
+      </button>
+    </div>
   )
 }

@@ -31,9 +31,7 @@ export function ExportScreen() {
         textAlign: 'center',
       }}
     >
-      <div style={{ textAlign: 'left' }}>
-        <BackButton onClick={goBack} label="Back to Review" />
-      </div>
+      <BackButton onClick={goBack} label="Back to Review" />
       {/* Success icon */}
       <div
         style={{
@@ -97,7 +95,7 @@ export function ExportScreen() {
             gap: spacing.sm,
           }}
         >
-          <span>✓</span> Changes Applied
+          Changes Applied
         </p>
 
         {fixedIssues.length > 0 ? (

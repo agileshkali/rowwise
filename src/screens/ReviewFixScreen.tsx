@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { useApp } from '../context/AppContext'
 import { useApp as useAppInner } from '../context/AppContext'
-import { BackButton } from '../components/BackButton'
 import { useFileWorkflow } from '../hooks/useFileWorkflow'
 import { colors, spacing } from '../styles/design-tokens'
 import { IssuePanel } from '../components/IssuePanel'
@@ -42,8 +41,12 @@ export function ReviewFixScreen() {
         gap: spacing.md,
       }}
     >
-      {/* Back button */}
-      <BackButton onClick={goBack} label="Back to Analysis" />
+      {/* Top row: back button right-aligned */}
+      <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: '8px' }}>
+        <button className="btn-secondary" onClick={goBack} style={{ fontSize: '13px' }}>
+          ← Back to Analysis
+        </button>
+      </div>
 
       {/* Issue summary — auto height */}
       <IssuePanel

@@ -142,10 +142,7 @@ export function AnalysisScreen() {
                   </span>
                 </>
               ) : (
-                <>
-                  <span style={{ color: colors.success }}>✓</span>
-                  <span style={{ color: colors.textSecondary }}>Exact Duplicate Rows: None Found</span>
-                </>
+                <span style={{ color: colors.textSecondary }}>Exact Duplicate Rows: None Found</span>
               )}
             </div>
 
