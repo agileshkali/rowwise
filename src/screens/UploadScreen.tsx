@@ -29,9 +29,20 @@ export function UploadScreen() {
   // Keep ref current so the listener below always calls the latest version
   handleFilePathRef.current = handleFilePath
 
-  // Register Tauri native drag-drop — the only reliable way to get file paths
-  // in WebView2. Browser File.path is undefined by design in web security model.
+  // Register Tauri native drag-drop.
+  // onDragDropEvent wraps tauri://drag-enter/over/drop/leave events emitted by the
+  // Rust backend. These fire at the OS level and carry real filesystem paths.
+  //
+  // WebView2 quirk: the browser's own dragover/drop handlers must call preventDefault()
+  // or WebView2 will show the "no-drop" cursor and may suppress the OS drop message
+  // before Tauri's WndProc hook can intercept it.
+  // We suppress browser defaults at the document level; all actual work stays in the
+  // Tauri handler below.
   useEffect(() => {
+    const suppressBrowserDrop = (e: DragEvent) => { e.preventDefault(); e.stopPropagation() }
+    document.addEventListener('dragover', suppressBrowserDrop)
+    document.addEventListener('drop', suppressBrowserDrop)
+
     let unlisten: (() => void) | undefined
 
     getCurrentWebviewWindow()
@@ -50,8 +61,12 @@ export function UploadScreen() {
       })
       .then(fn => { unlisten = fn })
 
-    return () => { unlisten?.() }
-  }, []) // empty deps — listener registered once, uses ref for callback
+    return () => {
+      document.removeEventListener('dragover', suppressBrowserDrop)
+      document.removeEventListener('drop', suppressBrowserDrop)
+      unlisten?.()
+    }
+  }, [])
 
   const handleSelectFile = async () => {
     const selected = await open({
