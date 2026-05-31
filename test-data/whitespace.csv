@@ -1,0 +1,9 @@
+id,name,email,company,status
+1, John Doe ,john@example.com, Acme Corp ,Active
+2,Jane Smith ,  jane@example.com,Tech Inc, Active
+3, Bob Wilson, bob@example.com , StartUp LLC ,  Inactive
+4,Alice Johnson  ,alice@example.com,Big Co,Active
+5, Charlie Brown ,charlie@example.com, Mid Corp , Active
+6,Diana Prince,diana@example.com ,Wonder Inc, Active
+7, Eve Davis , eve@example.com, Dev Studios ,Inactive
+8,Frank Miller,frank@example.com , Code Labs, Active

@@ -1,0 +1,25 @@
+{
+  "productName": "RowWise",
+  "version": "0.1.0",
+  "identifier": "com.rowwise.app",
+  "build": {
+    "beforeDevCommand": "npm run dev",
+    "devUrl": "http://localhost:5173",
+    "beforeBuildCommand": "npm run build",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [
+      {
+        "fullscreen": false,
+        "height": 900,
+        "resizable": true,
+        "title": "RowWise",
+        "width": 1200
+      }
+    ],
+    "security": {
+      "csp": null
+    }
+  }
+}

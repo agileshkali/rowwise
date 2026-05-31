@@ -1,0 +1,4 @@
+Name,City
+José,São Paulo
+Zoë,Paris
+Müller,Berlin

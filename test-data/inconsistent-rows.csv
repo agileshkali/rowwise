@@ -1,0 +1,11 @@
+id,name,email,company,status
+1,John Doe,john@example.com,Acme Corp,Active
+2,Jane Smith,jane@example.com
+3,Bob Johnson,bob@example.com,TechCorp,Inactive,Manager,IT
+4,Alice Brown,alice@example.com,GlobalInc,Active
+5,Charlie
+6,Diana Prince,diana@example.com,WonderCorp,Active,Director,Sales,12345
+7,Eve Taylor,eve@example.com,StartupXYZ
+8,Frank Miller,frank@example.com,BuildCo,Pending
+9,Grace Lee
+10,Henry Wilson,henry@example.com,FinanceHub,Active,CFO
