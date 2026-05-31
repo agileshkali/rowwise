@@ -1,0 +1,66 @@
+/**
+ * UI State Types for the Refactored UI
+ */
+
+export type IssueType = 'duplicates' | 'empty-rows' | 'encoding' | 'structure'
+
+export interface DetectedIssue {
+  type: IssueType
+  detected: boolean
+  message: string
+  count?: number
+  severity: 'warning' | 'error'
+}
+
+export interface FixedIssue {
+  type: IssueType
+  fixed: boolean
+  message: string
+  rowsAffected: number
+  timestamp: number
+}
+
+export interface IssueState {
+  detected: DetectedIssue[]
+  fixed: FixedIssue[]
+  isLoading: boolean
+  currentlyFixing?: IssueType
+  error?: string
+}
+
+export interface PreviewState {
+  isLoading: boolean
+  headers: string[]
+  rows: string[][]
+  totalRows: number
+  previewRowCount: number
+  error?: string
+}
+
+export interface FileState {
+  filePath: string
+  filename: string
+  fileSize: number
+  rowCount: number
+  columnCount: number
+  delimiter: string
+  encoding: string
+  encodingConfidence: number
+}
+
+export interface AppState {
+  currentScreen: 'upload' | 'analysis' | 'review-fix' | 'export'
+  file?: FileState
+  preview: PreviewState
+  issues: IssueState
+  isExporting: boolean
+  exportError?: string
+}
+
+export interface CleanupOperation {
+  id: IssueType
+  label: string
+  action: string
+  description: string
+  advanced?: boolean
+}

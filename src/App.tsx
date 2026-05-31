@@ -1,59 +1,54 @@
-import { useState } from 'react'
-import { DropZone } from './components/DropZone'
-import { FileAnalysis } from './screens/FileAnalysis'
-import { PreviewCleanup } from './screens/PreviewCleanup'
-import { Export } from './screens/Export'
-import { AppState } from './types'
-import { AnalysisResult } from './types/backend'
+import React from 'react'
+import { AppProvider, useApp } from './context/AppContext'
+import { AppLayout } from './components/AppLayout'
+import { UploadScreen } from './screens/UploadScreen'
+import { AnalysisScreen } from './screens/AnalysisScreen'
+import { ReviewFixScreen } from './screens/ReviewFixScreen'
+import { ExportScreen } from './screens/ExportScreen'
 
-export default function App() {
-  const [appState, setAppState] = useState<AppState>('dropzone')
-  const [fileData, setFileData] = useState<any>(null)
-  const [analysisResult, setAnalysisResult] = useState<AnalysisResult | null>(null)
-  const [tempFilePath, setTempFilePath] = useState<string | null>(null)
+function AppContent() {
+  const { currentScreen, reset } = useApp()
 
-  const handleFileSelect = (filePath: string) => {
-    const fileName = filePath.split(/[\\/]/).pop() || filePath
-    setFileData({ filePath, name: fileName })
-    setTempFilePath(null)
-    setAppState('analysis')
+  const handleLogoClick = () => {
+    if (currentScreen !== 'upload') {
+      reset()
+    }
   }
 
-  const handleBack = () => {
-    setAppState('dropzone')
-    setFileData(null)
-    setTempFilePath(null)
+  const handleUploadNewFile = () => {
+    reset()
   }
 
-  const handleDedupeComplete = (tempPath: string) => {
-    setTempFilePath(tempPath)
+  const renderScreen = () => {
+    switch (currentScreen) {
+      case 'upload':
+        return <UploadScreen />
+      case 'analysis':
+        return <AnalysisScreen />
+      case 'review-fix':
+        return <ReviewFixScreen />
+      case 'export':
+        return <ExportScreen />
+      default:
+        return <UploadScreen />
+    }
   }
 
   return (
-    <div className="w-screen h-screen bg-white">
-      {appState === 'dropzone' && <DropZone onFileSelect={handleFileSelect} />}
-      {appState === 'analysis' && fileData && (
-        <FileAnalysis
-          file={fileData}
-          onProceed={(analysis) => {
-            setAnalysisResult(analysis)
-            setAppState('preview')
-          }}
-          onBack={handleBack}
-        />
-      )}
-      {appState === 'preview' && fileData && (
-        <PreviewCleanup
-          file={fileData}
-          analysis={analysisResult || undefined}
-          onExport={() => setAppState('export')}
-          onDedupeComplete={handleDedupeComplete}
-          onBack={handleBack}
-        />
-      )}
-      {appState === 'export' && fileData && (
-        <Export file={fileData} tempFilePath={tempFilePath || undefined} onBack={handleBack} />
-      )}
-    </div>
+    <AppLayout
+      onLogoClick={handleLogoClick}
+      showUploadButton={currentScreen !== 'upload'}
+      onUploadNewFile={handleUploadNewFile}
+    >
+      {renderScreen()}
+    </AppLayout>
+  )
+}
+
+export default function App() {
+  return (
+    <AppProvider>
+      <AppContent />
+    </AppProvider>
   )
 }
