@@ -15,6 +15,8 @@ interface DataTableProps {
 }
 
 const ROW_HEIGHT = 36
+const HEADER_HEIGHT = 40
+const TABLE_HEIGHT = 480
 
 export function DataTable({ headers, rows, totalRows }: DataTableProps) {
   const containerRef = useRef<HTMLDivElement>(null)
@@ -41,26 +43,15 @@ export function DataTable({ headers, rows, totalRows }: DataTableProps) {
     count: tableRows.length,
     getScrollElement: () => containerRef.current,
     estimateSize: () => ROW_HEIGHT,
-    overscan: 10,
+    overscan: 30,
   })
 
   const virtualRows = rowVirtualizer.getVirtualItems()
   const totalHeight = rowVirtualizer.getTotalSize()
-  const paddingTop = virtualRows.length > 0 ? virtualRows[0].start : 0
-  const paddingBottom =
-    virtualRows.length > 0
-      ? totalHeight - virtualRows[virtualRows.length - 1].end
-      : 0
 
   if (headers.length === 0) {
     return (
-      <div
-        style={{
-          padding: spacing.xxl,
-          textAlign: 'center',
-          color: colors.textSecondary,
-        }}
-      >
+      <div style={{ padding: spacing.xxl, textAlign: 'center', color: colors.textSecondary }}>
         No data to display
       </div>
     )
@@ -75,34 +66,52 @@ export function DataTable({ headers, rows, totalRows }: DataTableProps) {
         backgroundColor: colors.background,
       }}
     >
-      {/* Sticky Header */}
+      {/* Single scrollable container — header is sticky inside it */}
       <div
+        ref={containerRef}
         style={{
+          height: `${TABLE_HEIGHT}px`,
+          overflowY: 'auto',
           overflowX: 'auto',
-          borderBottom: `1px solid ${colors.border}`,
-          backgroundColor: colors.backgroundCard,
+          willChange: 'transform',
         }}
       >
         <table
           style={{
-            width: '100%',
+            width: 'max-content',
+            minWidth: '100%',
             borderCollapse: 'collapse',
             tableLayout: 'fixed',
           }}
         >
           <colgroup>
-            {table.getHeaderGroups()[0]?.headers.map(header => (
-              <col key={header.id} style={{ width: `${header.getSize()}px` }} />
+            {headers.map((_, i) => (
+              <col key={i} style={{ width: '180px' }} />
             ))}
           </colgroup>
-          <thead>
+
+          {/* Sticky header inside the scroll container */}
+          <thead
+            style={{
+              position: 'sticky',
+              top: 0,
+              zIndex: 2,
+              backgroundColor: colors.backgroundCard,
+            }}
+          >
             {table.getHeaderGroups().map(headerGroup => (
-              <tr key={headerGroup.id}>
+              <tr
+                key={headerGroup.id}
+                style={{
+                  borderBottom: `1px solid ${colors.border}`,
+                  height: `${HEADER_HEIGHT}px`,
+                }}
+              >
                 {headerGroup.headers.map(header => (
                   <th
                     key={header.id}
                     style={{
-                      padding: `10px ${spacing.md}`,
+                      padding: `0 ${spacing.md}`,
                       textAlign: 'left',
                       fontWeight: 600,
                       fontSize: '13px',
@@ -111,6 +120,8 @@ export function DataTable({ headers, rows, totalRows }: DataTableProps) {
                       overflow: 'hidden',
                       textOverflow: 'ellipsis',
                       borderRight: `1px solid ${colors.border}`,
+                      height: `${HEADER_HEIGHT}px`,
+                      verticalAlign: 'middle',
                     }}
                   >
                     {flexRender(header.column.columnDef.header, header.getContext())}
@@ -119,58 +130,35 @@ export function DataTable({ headers, rows, totalRows }: DataTableProps) {
               </tr>
             ))}
           </thead>
-        </table>
-      </div>
 
-      {/* Virtualized Body */}
-      <div
-        ref={containerRef}
-        style={{
-          height: '480px',
-          overflowY: 'auto',
-          overflowX: 'auto',
-        }}
-      >
-        <table
-          style={{
-            width: '100%',
-            borderCollapse: 'collapse',
-            tableLayout: 'fixed',
-          }}
-        >
-          <colgroup>
-            {table.getHeaderGroups()[0]?.headers.map(header => (
-              <col key={header.id} style={{ width: `${header.getSize()}px` }} />
-            ))}
-          </colgroup>
+          {/* Virtualised body */}
           <tbody>
-            {paddingTop > 0 && (
+            {/* top spacer */}
+            {virtualRows.length > 0 && virtualRows[0].start > 0 && (
               <tr>
-                <td style={{ height: `${paddingTop}px`, padding: 0 }} colSpan={headers.length} />
+                <td
+                  style={{ height: `${virtualRows[0].start}px`, padding: 0 }}
+                  colSpan={headers.length}
+                />
               </tr>
             )}
+
             {virtualRows.map(virtualRow => {
               const row = tableRows[virtualRow.index]
+              const isEven = virtualRow.index % 2 === 0
               return (
                 <tr
                   key={row.id}
                   style={{
                     height: `${ROW_HEIGHT}px`,
-                    backgroundColor:
-                      virtualRow.index % 2 === 0
-                        ? colors.background
-                        : colors.backgroundSecondary,
-                    transition: 'background-color 100ms',
+                    backgroundColor: isEven ? colors.background : colors.backgroundSecondary,
                   }}
                   onMouseEnter={e => {
-                    ;(e.currentTarget as HTMLElement).style.backgroundColor =
-                      colors.backgroundCard
+                    (e.currentTarget as HTMLElement).style.backgroundColor = colors.backgroundCard
                   }}
                   onMouseLeave={e => {
-                    ;(e.currentTarget as HTMLElement).style.backgroundColor =
-                      virtualRow.index % 2 === 0
-                        ? colors.background
-                        : colors.backgroundSecondary
+                    (e.currentTarget as HTMLElement).style.backgroundColor =
+                      isEven ? colors.background : colors.backgroundSecondary
                   }}
                 >
                   {row.getVisibleCells().map(cell => (
@@ -189,7 +177,7 @@ export function DataTable({ headers, rows, totalRows }: DataTableProps) {
                       }}
                       title={String(cell.getValue() ?? '')}
                     >
-                      {flexRender(cell.column.columnDef.cell, cell.getContext()) || (
+                      {String(cell.getValue() ?? '') || (
                         <span style={{ color: colors.textTertiary }}>—</span>
                       )}
                     </td>
@@ -197,19 +185,22 @@ export function DataTable({ headers, rows, totalRows }: DataTableProps) {
                 </tr>
               )
             })}
-            {paddingBottom > 0 && (
-              <tr>
-                <td
-                  style={{ height: `${paddingBottom}px`, padding: 0 }}
-                  colSpan={headers.length}
-                />
-              </tr>
-            )}
+
+            {/* bottom spacer */}
+            {virtualRows.length > 0 && (() => {
+              const lastRow = virtualRows[virtualRows.length - 1]
+              const paddingBottom = totalHeight - lastRow.end
+              return paddingBottom > 0 ? (
+                <tr>
+                  <td style={{ height: `${paddingBottom}px`, padding: 0 }} colSpan={headers.length} />
+                </tr>
+              ) : null
+            })()}
           </tbody>
         </table>
       </div>
 
-      {/* Row count footer */}
+      {/* Footer */}
       <div
         style={{
           padding: `${spacing.sm} ${spacing.md}`,
@@ -221,11 +212,11 @@ export function DataTable({ headers, rows, totalRows }: DataTableProps) {
         }}
       >
         <span style={{ fontSize: '12px', color: colors.textSecondary }}>
-          Showing {rows.length.toLocaleString()} rows
+          {rows.length.toLocaleString()} rows loaded
         </span>
         {totalRows > rows.length && (
           <span style={{ fontSize: '12px', color: colors.textTertiary }}>
-            {totalRows.toLocaleString()} rows total
+            {totalRows.toLocaleString()} total
           </span>
         )}
       </div>

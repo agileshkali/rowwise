@@ -9,6 +9,7 @@ pub struct AnalysisResult {
     pub column_count: usize,
     pub delimiter: String,
     pub encoding: String,
+    pub encoding_confidence: f32,
     pub duplicate_estimate: usize,
     pub malformed_row_count: usize,
     pub rows_with_missing_columns: usize,

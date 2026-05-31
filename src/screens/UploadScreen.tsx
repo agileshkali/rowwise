@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { open } from '@tauri-apps/plugin-dialog'
 import { useFileWorkflow } from '../hooks/useFileWorkflow'
-import { colors, spacing, layout } from '../styles/design-tokens'
+import { colors, spacing } from '../styles/design-tokens'
 import { LoadingSpinner } from '../components/LoadingSpinner'
 
 export function UploadScreen() {
@@ -28,18 +28,36 @@ export function UploadScreen() {
       multiple: false,
       filters: [{ name: 'CSV Files', extensions: ['csv', 'tsv'] }],
     })
-    if (typeof selected === 'string') {
-      await handleFilePath(selected)
-    }
+    if (typeof selected === 'string') await handleFilePath(selected)
+  }
+
+  const handleDragOver = (e: React.DragEvent) => {
+    e.preventDefault()
+    e.stopPropagation()
+    setIsDragging(true)
+  }
+
+  const handleDragLeave = (e: React.DragEvent) => {
+    e.preventDefault()
+    e.stopPropagation()
+    setIsDragging(false)
   }
 
   const handleDrop = async (e: React.DragEvent) => {
     e.preventDefault()
+    e.stopPropagation()
     setIsDragging(false)
+
     const file = e.dataTransfer.files[0]
     if (!file) return
+
+    // In Tauri's webview the File object carries a .path property
     const path = (file as any).path
-    if (path) await handleFilePath(path)
+    if (path) {
+      await handleFilePath(path)
+    } else {
+      setError('Could not read file path. Use the Select File button instead.')
+    }
   }
 
   if (isLoading) {
@@ -49,7 +67,7 @@ export function UploadScreen() {
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          minHeight: '400px',
+          height: 'calc(100vh - 80px)',
         }}
       >
         <LoadingSpinner size="large" message="Analyzing file..." />
@@ -60,18 +78,19 @@ export function UploadScreen() {
   return (
     <div
       style={{
-        display: 'grid',
-        gridTemplateColumns: '35% 65%',
+        display: 'flex',
         gap: spacing.xxl,
-        maxWidth: layout.maxWidth,
-        margin: '0 auto',
-        minHeight: '480px',
         alignItems: 'center',
+        width: '100%',
+        minHeight: 'calc(100vh - 80px)',
+        boxSizing: 'border-box',
       }}
     >
-      {/* Left Column — Privacy messaging */}
+      {/* Left — Privacy messaging */}
       <div
         style={{
+          flexShrink: 0,
+          width: '260px',
           display: 'flex',
           flexDirection: 'column',
           gap: spacing.lg,
@@ -81,46 +100,30 @@ export function UploadScreen() {
           <h1
             style={{
               color: colors.textPrimary,
-              fontSize: '28px',
+              fontSize: '26px',
               fontWeight: 700,
               marginBottom: spacing.sm,
             }}
           >
             Privacy First
           </h1>
-          <p
-            style={{
-              color: colors.textSecondary,
-              fontSize: '15px',
-              lineHeight: 1.6,
-              margin: 0,
-            }}
-          >
+          <p style={{ color: colors.textSecondary, fontSize: '14px', lineHeight: 1.6, margin: 0 }}>
             Your files never leave your device.
           </p>
         </div>
 
-        <ul
-          style={{
-            listStyle: 'none',
-            padding: 0,
-            margin: 0,
-            display: 'flex',
-            flexDirection: 'column',
-            gap: spacing.sm,
-          }}
-        >
+        <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: spacing.sm }}>
           {[
             'No uploads',
             'No cloud processing',
             'No account required',
-            'Everything runs locally on your machine',
+            'Everything runs locally',
           ].map(item => (
             <li
               key={item}
               style={{
                 color: colors.textSecondary,
-                fontSize: '14px',
+                fontSize: '13px',
                 display: 'flex',
                 alignItems: 'center',
                 gap: spacing.sm,
@@ -132,20 +135,8 @@ export function UploadScreen() {
           ))}
         </ul>
 
-        <div
-          style={{
-            paddingTop: spacing.lg,
-            borderTop: `1px solid ${colors.border}`,
-          }}
-        >
-          <p
-            style={{
-              color: colors.textTertiary,
-              fontSize: '13px',
-              margin: 0,
-              lineHeight: 1.6,
-            }}
-          >
+        <div style={{ paddingTop: spacing.md, borderTop: `1px solid ${colors.border}` }}>
+          <p style={{ color: colors.textTertiary, fontSize: '12px', margin: 0, lineHeight: 1.6 }}>
             Supports CSV files.
             <br />
             XLSX support coming soon.
@@ -153,25 +144,20 @@ export function UploadScreen() {
         </div>
       </div>
 
-      {/* Right Column — Drop zone */}
-      <div>
+      {/* Right — Drop zone */}
+      <div style={{ flex: 1, minWidth: 0 }}>
         <div
+          onDragOver={handleDragOver}
+          onDragLeave={handleDragLeave}
+          onDrop={handleDrop}
           style={{
-            padding: spacing.xxl,
+            padding: `${spacing.xxl} ${spacing.xxl}`,
             border: `2px dashed ${isDragging ? colors.actionPrimary : colors.border}`,
             borderRadius: '12px',
             textAlign: 'center',
-            backgroundColor: isDragging
-              ? 'rgba(59, 130, 246, 0.04)'
-              : colors.backgroundCard,
-            transition: 'border-color 200ms, background-color 200ms',
+            backgroundColor: isDragging ? 'rgba(59, 130, 246, 0.04)' : colors.backgroundCard,
+            transition: 'border-color 150ms, background-color 150ms',
           }}
-          onDragOver={e => {
-            e.preventDefault()
-            setIsDragging(true)
-          }}
-          onDragLeave={() => setIsDragging(false)}
-          onDrop={handleDrop}
         >
           <h3
             style={{
@@ -184,45 +170,21 @@ export function UploadScreen() {
             Upload a CSV File
           </h3>
 
-          <p
-            style={{
-              color: colors.textSecondary,
-              fontSize: '14px',
-              marginBottom: spacing.xl,
-              margin: `0 0 ${spacing.xl} 0`,
-            }}
-          >
+          <p style={{ color: colors.textSecondary, fontSize: '14px', margin: `0 0 ${spacing.xl} 0` }}>
             Drag and drop your file here
           </p>
 
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: spacing.md,
-              marginBottom: spacing.xl,
-            }}
-          >
+          <div style={{ display: 'flex', alignItems: 'center', gap: spacing.md, marginBottom: spacing.xl }}>
             <div style={{ flex: 1, height: '1px', backgroundColor: colors.border }} />
             <span style={{ color: colors.textTertiary, fontSize: '13px' }}>or</span>
             <div style={{ flex: 1, height: '1px', backgroundColor: colors.border }} />
           </div>
 
-          <button
-            className="btn-primary"
-            onClick={handleSelectFile}
-            style={{ minWidth: '140px' }}
-          >
+          <button className="btn-primary" onClick={handleSelectFile} style={{ minWidth: '140px' }}>
             Select File
           </button>
 
-          <p
-            style={{
-              color: colors.textTertiary,
-              fontSize: '12px',
-              margin: `${spacing.md} 0 0 0`,
-            }}
-          >
+          <p style={{ color: colors.textTertiary, fontSize: '12px', margin: `${spacing.md} 0 0 0` }}>
             Accepted: .csv
           </p>
 

@@ -1,5 +1,6 @@
 use std::fs;
 use std::path::Path;
+use std::collections::HashSet;
 use csv::ReaderBuilder;
 use std::fs::File;
 use std::io::Cursor;
@@ -31,8 +32,9 @@ impl FileAnalysisService {
     // Detect delimiter from decoded content
     let delimiter = Self::detect_delimiter(&content);
 
-    // Count rows and columns using decoded content (no file I/O needed)
-    let (row_count, column_count, missing_cols, extra_cols) = Self::count_rows_and_columns(&content, delimiter)?;
+    // Count rows, columns, and duplicates in a single pass
+    let (row_count, column_count, missing_cols, extra_cols, duplicate_count) =
+      Self::count_rows_and_columns(&content, delimiter)?;
 
     Ok(FileMetadata {
       filename: path.file_name()
@@ -45,6 +47,7 @@ impl FileAnalysisService {
       delimiter,
       encoding,
       encoding_confidence: confidence,
+      duplicate_count,
       malformed_row_count: missing_cols + extra_cols,
       rows_with_missing_columns: missing_cols,
       rows_with_extra_columns: extra_cols,
@@ -73,8 +76,8 @@ impl FileAnalysisService {
     }
   }
 
-  /// Count rows and columns using proper CSV parsing to handle quoted fields
-  fn count_rows_and_columns(content: &str, delimiter: char) -> Result<(usize, usize, usize, usize), String> {
+  /// Count rows, columns, structure issues, and duplicates in a single pass
+  fn count_rows_and_columns(content: &str, delimiter: char) -> Result<(usize, usize, usize, usize, usize), String> {
     let bytes = content.as_bytes().to_vec();
     let cursor = Cursor::new(bytes);
 
@@ -85,26 +88,31 @@ impl FileAnalysisService {
 
     let mut missing_column_rows = 0;
     let mut extra_column_rows = 0;
+    let mut seen: HashSet<String> = HashSet::new();
+    let mut duplicate_count = 0;
 
-    // Read headers
     let headers = reader
       .headers()
       .map_err(|e| format!("Failed to read headers: {}", e))?;
     let column_count = headers.len();
-    let mut row_count = 1; // Count header
+    let mut row_count = 0;
 
-    // Read data rows
     for result in reader.records() {
       match result {
         Ok(record) => {
           row_count += 1;
           let col_count = record.len();
-          println!("Row {}: {} columns", row_count, col_count);
 
           if col_count < column_count {
             missing_column_rows += 1;
           } else if col_count > column_count {
             extra_column_rows += 1;
+          }
+
+          // Build a row key for duplicate detection
+          let key = record.iter().collect::<Vec<_>>().join("\x1F");
+          if !seen.insert(key) {
+            duplicate_count += 1;
           }
         }
         Err(e) => {
@@ -114,13 +122,10 @@ impl FileAnalysisService {
       }
     }
 
-    println!("Total rows read: {}, missing cols: {}, extra cols: {}", row_count, missing_column_rows, extra_column_rows);
+    println!("Total rows: {}, missing cols: {}, extra cols: {}, duplicates: {}",
+      row_count, missing_column_rows, extra_column_rows, duplicate_count);
 
-    // Don't count the header in the data row count
-    row_count -= 1;
-
-    // Return: row_count (data only), column_count, missing_column_rows, extra_column_rows
-    Ok((row_count, column_count, missing_column_rows, extra_column_rows))
+    Ok((row_count, column_count, missing_column_rows, extra_column_rows, duplicate_count))
   }
 
 }
@@ -133,6 +138,7 @@ pub struct FileMetadata {
   pub delimiter: char,
   pub encoding: String,
   pub encoding_confidence: f32,
+  pub duplicate_count: usize,
   pub malformed_row_count: usize,
   pub rows_with_missing_columns: usize,
   pub rows_with_extra_columns: usize,

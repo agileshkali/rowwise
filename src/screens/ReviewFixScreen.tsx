@@ -13,7 +13,6 @@ export function ReviewFixScreen() {
     fixedIssues,
     isFixing,
     currentlyFixing,
-    goToScreen,
     preview,
   } = useApp()
   const { fixByType, fixAll, exportFile } = useFileWorkflow()
@@ -106,14 +105,16 @@ export function ReviewFixScreen() {
       </div>
 
       {/* Export CTA */}
-      <button
-        className="btn-primary"
-        onClick={handleExport}
-        disabled={isExporting || preview.isLoading}
-        style={{ width: '100%', minHeight: '44px' }}
-      >
-        {isExporting ? 'Preparing export...' : 'Export'}
-      </button>
+      <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: spacing.md }}>
+        <button
+          className="btn-primary"
+          onClick={handleExport}
+          disabled={isExporting || preview.isLoading}
+          style={{ minWidth: '160px', minHeight: '40px' }}
+        >
+          {isExporting ? 'Preparing...' : 'Export'}
+        </button>
+      </div>
 
       {/* Advanced Dedupe Modal */}
       {showAdvancedDedupe && (
@@ -137,7 +138,7 @@ function DedupeByColumnModal({
   headers: string[]
   onClose: () => void
 }) {
-  const { file, addFixedIssue, removeDetectedIssue, setFixing, setPreview } = useAppInner()
+  const { file, addFixedIssue, removeDetectedIssue, setPreview } = useAppInner()
   const [selected, setSelected] = useState<string[]>([])
   const [isRunning, setIsRunning] = useState(false)
   const [error, setError] = useState<string>()

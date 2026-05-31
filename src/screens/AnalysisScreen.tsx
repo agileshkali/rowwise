@@ -25,7 +25,7 @@ export function AnalysisScreen() {
   }
 
   return (
-    <div style={{ maxWidth: layout.contentMaxWidth, margin: '0 auto' }}>
+    <div style={{ maxWidth: layout.contentMaxWidth, margin: '0 auto', paddingBottom: spacing.lg }}>
 
       {/* File metadata card */}
       <div

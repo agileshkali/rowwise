@@ -29,7 +29,8 @@ pub async fn analyze_file(file_path: String) -> Result<AnalysisResult, String> {
     column_count: metadata.column_count,
     delimiter: metadata.delimiter.to_string(),
     encoding: metadata.encoding,
-    duplicate_estimate: 0, // TODO: Implement duplicate detection
+    encoding_confidence: metadata.encoding_confidence,
+    duplicate_estimate: metadata.duplicate_count,
     malformed_row_count: metadata.malformed_row_count,
     rows_with_missing_columns: metadata.rows_with_missing_columns,
     rows_with_extra_columns: metadata.rows_with_extra_columns,
