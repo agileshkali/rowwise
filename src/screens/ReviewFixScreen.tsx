@@ -108,13 +108,15 @@ export function ReviewFixScreen() {
           borderTop: `1px solid ${colors.border}`,
         }}
       >
-        <button
-          className="btn-secondary"
-          onClick={() => setShowAdvancedDedupe(true)}
-          style={{ fontSize: '12px', color: colors.textSecondary }}
-        >
-          Deduplicate by Column
-        </button>
+        {detectedIssues.some(i => i.type === 'duplicates') && (
+          <button
+            className="btn-secondary"
+            onClick={() => setShowAdvancedDedupe(true)}
+            style={{ fontSize: '12px', color: colors.textSecondary }}
+          >
+            Deduplicate by Column
+          </button>
+        )}
 
         <button
           className="btn-primary"

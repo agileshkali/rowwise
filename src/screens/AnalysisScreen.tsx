@@ -120,46 +120,32 @@ export function AnalysisScreen() {
             marginBottom: spacing.lg,
           }}
         >
-          <div style={{ display: 'flex', flexDirection: 'column', gap: spacing.sm }}>
-
-            {/* Exact duplicate row result — always shown */}
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: spacing.sm,
-                fontSize: '14px',
-              }}
-            >
-              {hasDuplicateIssue ? (
-                <>
+          {detectedIssues.length === 0 ? (
+            <span style={{ color: colors.textSecondary, fontSize: '14px' }}>No issues found</span>
+          ) : (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: spacing.sm }}>
+              {hasDuplicateIssue && (
+                <div style={{ display: 'flex', alignItems: 'center', gap: spacing.sm, fontSize: '14px' }}>
                   <span style={{ color: colors.warning }}>⚠</span>
-                  <span style={{ color: colors.textPrimary, fontWeight: 500 }}>
-                    Exact Duplicate Rows
-                  </span>
+                  <span style={{ color: colors.textPrimary, fontWeight: 500 }}>Exact Duplicate Rows</span>
                   <span style={{ color: colors.textTertiary, fontSize: '12px' }}>
                     ({detectedIssues.find(i => i.type === 'duplicates')?.count?.toLocaleString()})
                   </span>
-                </>
-              ) : (
-                <span style={{ color: colors.textSecondary }}>Exact Duplicate Rows: None Found</span>
+                </div>
               )}
+              {otherIssues.map((issue: DetectedIssue) => (
+                <div key={issue.type} style={{ display: 'flex', alignItems: 'center', gap: spacing.sm, fontSize: '14px' }}>
+                  <span style={{ color: colors.warning }}>⚠</span>
+                  <span style={{ color: colors.textPrimary, fontWeight: 500 }}>{issue.message}</span>
+                  {issue.count !== undefined && issue.count > 0 && (
+                    <span style={{ color: colors.textTertiary, fontSize: '12px' }}>
+                      ({issue.count.toLocaleString()})
+                    </span>
+                  )}
+                </div>
+              ))}
             </div>
-
-            {/* Other detected issues */}
-            {otherIssues.map((issue: DetectedIssue) => (
-              <div key={issue.type} style={{ display: 'flex', alignItems: 'center', gap: spacing.sm, fontSize: '14px' }}>
-                <span style={{ color: colors.warning }}>⚠</span>
-                <span style={{ color: colors.textPrimary, fontWeight: 500 }}>{issue.message}</span>
-                {issue.count !== undefined && issue.count > 0 && (
-                  <span style={{ color: colors.textTertiary, fontSize: '12px' }}>
-                    ({issue.count.toLocaleString()})
-                  </span>
-                )}
-              </div>
-            ))}
-
-          </div>
+          )}
         </div>
 
         {/* CTA */}
