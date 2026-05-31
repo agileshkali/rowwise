@@ -139,12 +139,16 @@ export function useFileWorkflow() {
       })
       removeDetectedIssue(type)
 
+      // Advance file path to the cleaned temp file so subsequent fixes
+      // and export all chain from the latest cleaned version
+      setFile({ ...file, filePath: result.tempFilePath })
+
       // Refresh preview from the cleaned temp file
       await loadPreview(result.tempFilePath)
     } finally {
       setFixing(false)
     }
-  }, [file, setFixing, addFixedIssue, removeDetectedIssue, loadPreview])
+  }, [file, setFile, setFixing, addFixedIssue, removeDetectedIssue, loadPreview])
 
   // ─── Individual fix operations ────────────────────────────────────────────
 

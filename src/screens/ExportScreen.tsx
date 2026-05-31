@@ -129,19 +129,6 @@ export function ExportScreen() {
         )}
       </div>
 
-      {/* File name hint */}
-      {file && (
-        <p
-          style={{
-            color: colors.textTertiary,
-            fontSize: '12px',
-            marginBottom: spacing.xl,
-          }}
-        >
-          Suggested filename: {file.filename.replace(/\.csv$/i, '-cleaned.csv')}
-        </p>
-      )}
-
       {error && (
         <div
           style={{
