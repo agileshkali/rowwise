@@ -15,7 +15,6 @@ export function useFileWorkflow() {
     removeDetectedIssue,
     setFixing,
     goToScreen,
-    preview,
     detectedIssues,
   } = useApp()
 
@@ -204,7 +203,13 @@ export function useFileWorkflow() {
 
   // ─── Export ───────────────────────────────────────────────────────────────
 
-  const exportFile = useCallback(async () => {
+  // Navigate to the export/summary screen — no file writing yet.
+  const goToExport = useCallback(() => {
+    goToScreen('export')
+  }, [goToScreen])
+
+  // Open save dialog and write the file — called from the Export screen only.
+  const downloadFile = useCallback(async () => {
     if (!file) return
 
     const defaultFilename = file.filename.replace(/\.csv$/i, '-cleaned.csv')
@@ -214,19 +219,15 @@ export function useFileWorkflow() {
     })
     if (!destPath) return // user cancelled
 
-    const sourcePath = preview.rows.length > 0 && file.filePath
-      ? file.filePath
-      : file.filePath
-
-    await invoke('export_file', { sourcePath, destPath })
-    goToScreen('export')
-  }, [file, preview, goToScreen])
+    await invoke('export_file', { sourcePath: file.filePath, destPath })
+  }, [file])
 
   return {
     loadFile,
     loadPreview,
     fixByType,
     fixAll,
-    exportFile,
+    goToExport,
+    downloadFile,
   }
 }

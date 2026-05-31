@@ -15,7 +15,8 @@
         "height": 900,
         "resizable": true,
         "title": "RowWise",
-        "width": 1200
+        "width": 1200,
+        "fileDropEnabled": true
       }
     ],
     "security": {

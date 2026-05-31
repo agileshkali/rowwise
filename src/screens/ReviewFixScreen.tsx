@@ -16,18 +16,13 @@ export function ReviewFixScreen() {
     currentlyFixing,
     preview,
   } = useApp()
-  const { fixByType, fixAll, exportFile } = useFileWorkflow()
+  const { fixByType, fixAll, goToExport } = useFileWorkflow()
   const [showAdvancedDedupe, setShowAdvancedDedupe] = useState(false)
-  const [isExporting, setIsExporting] = useState(false)
 
   const handleFixIssue = async (type: IssueType) => { await fixByType(type) }
   const handleFixAll = async () => { await fixAll() }
   const handleShowAdvanced = (type: IssueType) => {
     if (type === 'duplicates') setShowAdvancedDedupe(true)
-  }
-  const handleExport = async () => {
-    setIsExporting(true)
-    try { await exportFile() } finally { setIsExporting(false) }
   }
 
   return (
@@ -115,11 +110,11 @@ export function ReviewFixScreen() {
 
         <button
           className="btn-primary"
-          onClick={handleExport}
-          disabled={isExporting || preview.isLoading}
+          onClick={goToExport}
+          disabled={preview.isLoading}
           style={{ minWidth: '160px', minHeight: '40px' }}
         >
-          {isExporting ? 'Preparing...' : 'Export'}
+          Export
         </button>
       </div>
 

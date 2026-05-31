@@ -5,27 +5,28 @@ import { colors, spacing, layout } from '../styles/design-tokens'
 
 export function ExportScreen() {
   const { reset, fixedIssues, file } = useApp()
-  const { exportFile } = useFileWorkflow()
-  const [isExporting, setIsExporting] = useState(false)
+  const { downloadFile } = useFileWorkflow()
+  const [isDownloading, setIsDownloading] = useState(false)
   const [error, setError] = useState<string>()
 
-  const handleExport = async () => {
-    setIsExporting(true)
+  const handleDownload = async () => {
+    setIsDownloading(true)
     setError(undefined)
     try {
-      await exportFile()
+      await downloadFile()
     } catch (err) {
       setError(String(err))
     } finally {
-      setIsExporting(false)
+      setIsDownloading(false)
     }
   }
 
   return (
+    <div style={{ display: 'flex', justifyContent: 'center', paddingTop: '6vh', paddingBottom: '6vh' }}>
     <div
       style={{
+        width: '100%',
         maxWidth: layout.contentMaxWidth,
-        margin: '0 auto',
         textAlign: 'center',
       }}
     >
@@ -159,11 +160,11 @@ export function ExportScreen() {
       <div style={{ display: 'flex', flexDirection: 'column', gap: spacing.md }}>
         <button
           className="btn-primary"
-          onClick={handleExport}
-          disabled={isExporting}
+          onClick={handleDownload}
+          disabled={isDownloading}
           style={{ width: '100%', minHeight: '44px' }}
         >
-          {isExporting ? 'Saving...' : 'Download File'}
+          {isDownloading ? 'Saving...' : 'Download File'}
         </button>
 
         <button
@@ -174,6 +175,7 @@ export function ExportScreen() {
           Upload Another File
         </button>
       </div>
+    </div>
     </div>
   )
 }

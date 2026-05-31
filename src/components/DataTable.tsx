@@ -65,6 +65,9 @@ export function DataTable({ headers, rows, totalRows, fillHeight = false }: Data
         borderRadius: '6px',
         overflow: 'hidden',
         backgroundColor: colors.background,
+        // When fillHeight, propagate the flex-computed height down to the scroll container.
+        // Without an explicit height here, height:100% on the child resolves to auto (= 0).
+        ...(fillHeight ? { height: '100%', display: 'flex', flexDirection: 'column' } : {}),
       }}
     >
       {/* Single scrollable container — header is sticky inside it */}
@@ -75,6 +78,8 @@ export function DataTable({ headers, rows, totalRows, fillHeight = false }: Data
           overflowY: 'auto',
           overflowX: 'auto',
           willChange: 'transform',
+          flex: fillHeight ? 1 : undefined,
+          minHeight: 0,
         }}
       >
         <table
@@ -210,6 +215,7 @@ export function DataTable({ headers, rows, totalRows, fillHeight = false }: Data
           display: 'flex',
           justifyContent: 'space-between',
           alignItems: 'center',
+          flexShrink: 0,
         }}
       >
         <span style={{ fontSize: '12px', color: colors.textSecondary }}>
