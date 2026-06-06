@@ -22,7 +22,7 @@ export function ReviewFixScreen() {
   } = useApp()
   const { fixByType, fixAll, goToExport } = useFileWorkflow()
   const [showAdvancedDedupe, setShowAdvancedDedupe] = useState(false)
-  const HIGHLIGHTABLE: IssueType[] = ['whitespace', 'empty-rows']
+  const HIGHLIGHTABLE: IssueType[] = ['whitespace', 'empty-rows', 'missing-values']
 
   const [selectedIssueType, setSelectedIssueType] = useState<IssueType | null>(null)
 
@@ -182,7 +182,7 @@ export function ReviewFixScreen() {
                 : preview.totalRows
             }
             fillHeight
-            highlightIssue={selectedIssueType}
+            highlightIssue={previewFilter === 'missing-values' ? 'missing-values' : selectedIssueType}
           />
         )}
       </div>

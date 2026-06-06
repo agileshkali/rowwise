@@ -31,6 +31,7 @@ const shouldHighlightRow = (row: string[], issue: IssueType | null | undefined):
 
 const shouldHighlightCell = (cell: string, issue: IssueType | null | undefined): boolean => {
   if (issue === 'whitespace') return cell !== cell.trim()
+  if (issue === 'missing-values') return cell.trim() === ''
   return false
 }
 
