@@ -1,77 +1,113 @@
 # RowWise
 
-Privacy-first spreadsheet repair utility. Repair broken CSV files entirely offline.
+Clean messy CSV files locally — no uploads, no accounts, no cloud. Your data never leaves your machine.
 
-## Project Structure
+![Review and fix screen](screenshots/03-review-fix.png)
 
-```
-/src                 # React frontend
-  /components        # UI components
-  /screens          # Full screen views
-  /types            # TypeScript types
-/src-tauri           # Rust backend
-  /src
-    /commands       # Tauri command handlers
-/test-data           # Sample CSV files for testing
-```
+## Download
 
-## Setup
+Download the latest Windows installer from [GitHub Releases](https://github.com/agileshkali/rowwise/releases/latest). No account required.
 
-### Prerequisites
-- Node.js 18+
-- Rust (for building Tauri)
-- Cargo
+Windows installer available now. macOS support is planned.
 
-### Installation
+---
+
+## Why RowWise?
+
+Most CSV cleaning tools require uploading your data to a website.
+
+RowWise runs entirely on your machine, so customer records, financial exports, CRM data, and operational reports never leave your computer.
+
+---
+
+## Who It's For
+
+- Data analysts cleaning exports from CRMs, ERPs, or databases
+- Operations teams handling CSV feeds from external vendors
+- Developers validating data before pipeline ingestion
+- Data engineers preparing files for import or transformation
+- Anyone who regularly receives messy CSV files
+
+---
+
+## Features
+
+- Remove duplicate rows
+- Remove empty rows
+- Trim leading and trailing whitespace
+- Repair text encoding issues (Latin-1, UTF-8)
+- Convert semicolon, tab, and pipe-delimited files to standard CSV
+- Repair blank and duplicate column headers automatically
+- Identify rows with missing values
+- Repair inconsistent row structures
+- Export Excel-compatible UTF-8 CSV files
+- Tested with files containing 1,000,000+ rows
+
+---
+
+## How It Works
+
+**1. Import** — Drag and drop a CSV file or select it from disk.
+
+![Upload screen](screenshots/01-upload.png)
+
+**2. Review** — RowWise scans the file and lists every issue it finds. Fix issues individually or click Fix All.
+
+![Analysis screen](screenshots/02-analysis.png)
+
+**3. Export** — Download the cleaned file. No account required. Nothing is uploaded.
+
+![Export screen](screenshots/04-export.png)
+
+---
+
+## Supported Formats
+
+| Format | Import | Export |
+|--------|--------|--------|
+| CSV (comma-separated) | Yes | Yes |
+| TSV (tab-separated) | Yes | Yes (converted to CSV) |
+| Semicolon-delimited | Yes | Yes (converted to CSV) |
+| Pipe-delimited | Yes | Yes (converted to CSV) |
+| XLSX / Excel | No | No |
+
+All exports use UTF-8 with BOM for Excel compatibility.
+
+---
+
+## Known Limitations
+
+- CSV and delimited text files only — native XLSX import is not yet supported
+- Duplicate detection is exact-match only — fuzzy matching is not available
+- Preview is capped at 500 rows for performance on large files
+- Windows builds are currently provided — macOS support is planned
+
+---
+
+## Build From Source
+
+**Prerequisites:** Node.js 18+, Rust, Cargo
 
 ```bash
+# Install dependencies
 npm install
-```
 
-### Development
-
-```bash
+# Development mode
 npm run tauri:dev
-```
 
-This starts the Vite dev server and opens the Tauri dev window.
+# Run tests
+cd src-tauri && cargo test
 
-### Build
-
-```bash
+# Production build
 npm run tauri:build
 ```
 
-## Architecture
+The installer will be created at `src-tauri/target/release/bundle/nsis/`.
 
-### Frontend
-- React + TypeScript
-- Tailwind CSS
-- shadcn/ui components
+---
 
-### Backend
-- Tauri (desktop framework)
-- Rust (core logic)
-- qsv (CSV operations) - to be integrated
+## License
 
-## MVP Phase 1
+Copyright © 2026 RowWise. All rights reserved.
 
-Current focus: Validate workflow and architecture
-
-- [x] File import UI (drag & drop)
-- [x] File analysis screen (mock)
-- [x] Preview & cleanup screen (mock)
-- [x] Export screen (mock)
-- [ ] Wire Rust backend
-- [ ] Integrate qsv
-- [ ] Real file analysis
-- [ ] Real preview extraction
-- [ ] Real deduplication
-- [ ] Real export
-
-## Test Data
-
-Sample CSV files in `/test-data`:
-- `duplicates.csv` - file with duplicate rows
-- `semicolon_delimited.csv` - non-standard delimiter
-- `malformed_quotes.csv` - quote/escaping issues
+Source code is publicly visible for evaluation and learning purposes. No license is granted for redistribution or commercial use at this time.
