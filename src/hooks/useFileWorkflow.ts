@@ -2,14 +2,15 @@ import { useCallback, useRef, useEffect } from 'react'
 import { invoke } from '@tauri-apps/api/core'
 import { save } from '@tauri-apps/plugin-dialog'
 import { useApp } from '../context/AppContext'
-import { AnalysisResult, PreviewResult, CleanupResult } from '../types/backend'
+import { AnalysisResult, PreviewResult, CleanupResult, HeaderRepairResult } from '../types/backend'
 import { DetectedIssue, IssueType } from '../types/ui-state'
 
 // Deterministic order ensures each fix operates on the output of the previous one.
-// e.g. whitespace before duplicates so " John" and "John" dedupe correctly.
+// headers first (schema), then data cleanup, then dedup on the cleanest data.
 const FIX_ORDER: IssueType[] = [
   'encoding',
   'delimiter',
+  'headers',
   'structure',
   'empty-rows',
   'whitespace',
@@ -116,25 +117,20 @@ export function useFileWorkflow() {
       })
     }
 
-    if (analysis.blankHeaderCount > 0) {
+    const totalHeaderIssues = analysis.blankHeaderCount + analysis.duplicateHeaderCount
+    if (totalHeaderIssues > 0) {
+      const parts: string[] = []
+      if (analysis.blankHeaderCount > 0)
+        parts.push(`${analysis.blankHeaderCount} blank ${analysis.blankHeaderCount === 1 ? 'header' : 'headers'}`)
+      if (analysis.duplicateHeaderCount > 0)
+        parts.push(`${analysis.duplicateHeaderCount} duplicate ${analysis.duplicateHeaderCount === 1 ? 'header' : 'headers'}`)
       issues.push({
-        type: 'blank-headers',
+        type: 'headers',
         detected: true,
-        message: 'Blank Headers',
-        count: analysis.blankHeaderCount,
+        message: 'Header Issues',
+        count: totalHeaderIssues,
+        detail: parts.join(' · '),
         severity: 'warning',
-        fixable: false,
-      })
-    }
-
-    if (analysis.duplicateHeaderCount > 0) {
-      issues.push({
-        type: 'duplicate-headers',
-        detected: true,
-        message: 'Duplicate Headers Found',
-        count: analysis.duplicateHeaderCount,
-        severity: 'warning',
-        fixable: false,
       })
     }
 
@@ -281,19 +277,50 @@ export function useFileWorkflow() {
       r => r.rowsProcessed,
     ), [runFix])
 
+  const fixHeaders = useCallback(async () => {
+    if (!fileRef.current) return
+    setFixing(true, 'headers')
+    try {
+      const result = await invoke<HeaderRepairResult>('repair_headers', {
+        filePath: fileRef.current.filePath,
+      })
+      if (!result.success) throw new Error('Operation failed')
+
+      const parts: string[] = []
+      if (result.blankHeadersFixed > 0)
+        parts.push(`${result.blankHeadersFixed} blank ${result.blankHeadersFixed === 1 ? 'header' : 'headers'}`)
+      if (result.duplicateHeadersFixed > 0)
+        parts.push(`${result.duplicateHeadersFixed} duplicate ${result.duplicateHeadersFixed === 1 ? 'header' : 'headers'}`)
+
+      addFixedIssue({
+        type: 'headers',
+        fixed: true,
+        message: `Fixed ${parts.join(', ')}`,
+        rowsAffected: 0,
+        timestamp: Date.now(),
+      })
+      removeDetectedIssue('headers')
+
+      fileRef.current = { ...fileRef.current, filePath: result.tempFilePath }
+      setFile(prev => prev ? { ...prev, filePath: result.tempFilePath } : null)
+      await loadPreview(result.tempFilePath)
+    } finally {
+      setFixing(false)
+    }
+  }, [setFile, setFixing, addFixedIssue, removeDetectedIssue, loadPreview])
+
   const fixByType = useCallback((type: IssueType) => {
     switch (type) {
-      case 'duplicates':        return fixDuplicates()
-      case 'empty-rows':        return fixEmptyRows()
-      case 'encoding':          return fixEncoding()
-      case 'structure':         return fixStructure()
-      case 'delimiter':         return fixDelimiter()
-      case 'whitespace':        return fixWhitespace()
-      case 'blank-headers':
-      case 'duplicate-headers':
-      case 'missing-values':    return  // informational only — no fix available
+      case 'duplicates':     return fixDuplicates()
+      case 'empty-rows':     return fixEmptyRows()
+      case 'encoding':       return fixEncoding()
+      case 'structure':      return fixStructure()
+      case 'delimiter':      return fixDelimiter()
+      case 'whitespace':     return fixWhitespace()
+      case 'headers':        return fixHeaders()
+      case 'missing-values': return  // informational only — no fix available
     }
-  }, [fixDuplicates, fixEmptyRows, fixEncoding, fixStructure, fixDelimiter, fixWhitespace])
+  }, [fixDuplicates, fixEmptyRows, fixEncoding, fixStructure, fixDelimiter, fixWhitespace, fixHeaders])
 
   // ─── Fix All ──────────────────────────────────────────────────────────────
 

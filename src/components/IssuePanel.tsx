@@ -120,9 +120,9 @@ export function IssuePanel({
                         This file uses a non-standard delimiter and can be converted to comma-separated format.
                       </p>
                     )}
-                    {issue.type === 'duplicate-headers' && (
+                    {issue.detail && (
                       <p style={{ color: colors.textSecondary, fontSize: '12px', margin: 0 }}>
-                        Manual review recommended.
+                        {issue.detail}
                       </p>
                     )}
                   </div>

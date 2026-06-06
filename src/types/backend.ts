@@ -41,6 +41,13 @@ export type FilteredRowsResult = {
   totalMatched: number
 }
 
+export type HeaderRepairResult = {
+  success: boolean
+  tempFilePath: string
+  blankHeadersFixed: number
+  duplicateHeadersFixed: number
+}
+
 export type ExportResult = {
   success: boolean
   filename: string

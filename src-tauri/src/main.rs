@@ -19,6 +19,7 @@ fn main() {
       commands::empty_rows::remove_empty_rows,
       commands::repair::repair_structure,
       commands::repair::repair_encoding,
+      commands::headers::repair_headers,
       commands::export::export_file,
     ])
     .run(tauri::generate_context!())

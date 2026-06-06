@@ -6,3 +6,4 @@ pub mod whitespace;
 pub mod empty_rows;
 pub mod export;
 pub mod repair;
+pub mod headers;

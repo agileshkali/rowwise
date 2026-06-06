@@ -11,3 +11,4 @@ pub mod export_service;
 pub mod structure_repair_service;
 pub mod encoding_repair_service;
 pub mod filtered_rows_service;
+pub mod header_repair_service;
