@@ -26,6 +26,7 @@ impl WhitespaceService {
     // Open reader with detected delimiter
     let mut reader = ReaderBuilder::new()
       .delimiter(delimiter as u8)
+      .flexible(true)
       .from_reader(cursor);
 
     // Create output file with same delimiter
@@ -51,11 +52,15 @@ impl WhitespaceService {
       .map_err(|e| format!("Failed to write headers: {}", e))?;
 
     let mut row_count = 0;
+    let mut cells_trimmed = 0;
 
     // Process records - trim all fields
     for result in reader.records() {
       match result {
         Ok(record) => {
+          // Count cells that actually changed before trimming
+          cells_trimmed += record.iter().filter(|f| *f != f.trim()).count();
+
           let trimmed_record: Vec<String> = record
             .iter()
             .map(|field| field.trim().to_string())
@@ -77,9 +82,9 @@ impl WhitespaceService {
       .flush()
       .map_err(|e| format!("Failed to flush writer: {}", e))?;
 
-    println!("WhitespaceService: cleaned {} rows", row_count);
+    println!("WhitespaceService: cleaned {} rows, trimmed {} cells", row_count, cells_trimmed);
 
-    Ok((temp_path, row_count))
+    Ok((temp_path, cells_trimmed))
   }
 
   fn create_temp_path() -> Result<String, String> {

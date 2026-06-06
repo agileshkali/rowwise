@@ -5,3 +5,6 @@ src-tauri/target/
 *.log
 .env
 .env.local
+
+test-data/1000000 Sales Records.csv
+test-data/500000 Sales Records.csv

@@ -7,19 +7,38 @@ import {
 } from '@tanstack/react-table'
 import { useVirtualizer } from '@tanstack/react-virtual'
 import { colors, spacing } from '../styles/design-tokens'
+import { IssueType } from '../types/ui-state'
 
 interface DataTableProps {
   headers: string[]
   rows: string[][]
   totalRows: number
-  fillHeight?: boolean  // true = fill parent container, false = fixed 480px
+  fillHeight?: boolean        // true = fill parent container, false = fixed 480px
+  highlightIssue?: IssueType | null
 }
 
 const ROW_HEIGHT = 36
 const HEADER_HEIGHT = 40
 const TABLE_HEIGHT = 480
 
-export function DataTable({ headers, rows, totalRows, fillHeight = false }: DataTableProps) {
+// Client-side highlighting is permitted only when the detection rule is
+// simple, deterministic, and already exposed to the frontend via AnalysisResult.
+// If backend logic evolves independently, move highlights into PreviewResult instead.
+const shouldHighlightRow = (row: string[], issue: IssueType | null | undefined): boolean => {
+  if (issue === 'empty-rows') return row.every(c => c.trim() === '')
+  return false
+}
+
+const shouldHighlightCell = (cell: string, issue: IssueType | null | undefined): boolean => {
+  if (issue === 'whitespace') return cell !== cell.trim()
+  return false
+}
+
+const HIGHLIGHT_BG = 'rgba(251, 191, 36, 0.18)'
+const HIGHLIGHT_HOVER_BG = 'rgba(251, 191, 36, 0.32)'
+const CELL_HIGHLIGHT_BG = 'rgba(251, 191, 36, 0.30)'
+
+export function DataTable({ headers, rows, totalRows, fillHeight = false, highlightIssue }: DataTableProps) {
   const containerRef = useRef<HTMLDivElement>(null)
 
   const columns = useMemo<ColumnDef<string[]>[]>(() => {
@@ -44,7 +63,7 @@ export function DataTable({ headers, rows, totalRows, fillHeight = false }: Data
     count: tableRows.length,
     getScrollElement: () => containerRef.current,
     estimateSize: () => ROW_HEIGHT,
-    overscan: 30,
+    overscan: 8,
   })
 
   const virtualRows = rowVirtualizer.getVirtualItems()
@@ -151,43 +170,43 @@ export function DataTable({ headers, rows, totalRows, fillHeight = false }: Data
 
             {virtualRows.map(virtualRow => {
               const row = tableRows[virtualRow.index]
+              const rawRow = row.original
               const isEven = virtualRow.index % 2 === 0
+              const isRowHighlighted = shouldHighlightRow(rawRow, highlightIssue)
+              const normalBg = isRowHighlighted ? HIGHLIGHT_BG
+                : isEven ? colors.background : colors.backgroundSecondary
+              const hoverBg = isRowHighlighted ? HIGHLIGHT_HOVER_BG : colors.backgroundCard
               return (
                 <tr
                   key={row.id}
-                  style={{
-                    height: `${ROW_HEIGHT}px`,
-                    backgroundColor: isEven ? colors.background : colors.backgroundSecondary,
-                  }}
-                  onMouseEnter={e => {
-                    (e.currentTarget as HTMLElement).style.backgroundColor = colors.backgroundCard
-                  }}
-                  onMouseLeave={e => {
-                    (e.currentTarget as HTMLElement).style.backgroundColor =
-                      isEven ? colors.background : colors.backgroundSecondary
-                  }}
+                  style={{ height: `${ROW_HEIGHT}px`, backgroundColor: normalBg }}
+                  onMouseEnter={e => { (e.currentTarget as HTMLElement).style.backgroundColor = hoverBg }}
+                  onMouseLeave={e => { (e.currentTarget as HTMLElement).style.backgroundColor = normalBg }}
                 >
-                  {row.getVisibleCells().map(cell => (
-                    <td
-                      key={cell.id}
-                      style={{
-                        padding: `0 ${spacing.md}`,
-                        fontSize: '13px',
-                        color: colors.textSecondary,
-                        whiteSpace: 'nowrap',
-                        overflow: 'hidden',
-                        textOverflow: 'ellipsis',
-                        borderRight: `1px solid ${colors.border}`,
-                        height: `${ROW_HEIGHT}px`,
-                        verticalAlign: 'middle',
-                      }}
-                      title={String(cell.getValue() ?? '')}
-                    >
-                      {String(cell.getValue() ?? '') || (
-                        <span style={{ color: colors.textTertiary }}>—</span>
-                      )}
-                    </td>
-                  ))}
+                  {row.getVisibleCells().map(cell => {
+                    const cellValue = String(cell.getValue() ?? '')
+                    const isCellHighlighted = !isRowHighlighted && shouldHighlightCell(cellValue, highlightIssue)
+                    return (
+                      <td
+                        key={cell.id}
+                        style={{
+                          padding: `0 ${spacing.md}`,
+                          fontSize: '13px',
+                          color: colors.textSecondary,
+                          whiteSpace: 'nowrap',
+                          overflow: 'hidden',
+                          textOverflow: 'ellipsis',
+                          borderRight: `1px solid ${colors.border}`,
+                          height: `${ROW_HEIGHT}px`,
+                          verticalAlign: 'middle',
+                          backgroundColor: isCellHighlighted ? CELL_HIGHLIGHT_BG : undefined,
+                        }}
+                        title={cellValue}
+                      >
+                        {cellValue || <span style={{ color: colors.textTertiary }}>—</span>}
+                      </td>
+                    )
+                  })}
                 </tr>
               )
             })}

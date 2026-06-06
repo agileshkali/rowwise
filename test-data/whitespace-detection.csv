@@ -1,0 +1,11 @@
+id,name,email,company,phone,status
+1, John Doe,john@example.com, Acme Corp ,555-0101,Active
+2,Jane Smith ,jane@example.com,Tech Inc,555-0102, Active
+3, Bob Wilson , bob@example.com,StartUp LLC,555-0103,Inactive
+4,Alice Johnson,alice@example.com, Big Co,555-0104,Active
+5,Charlie Brown,charlie@example.com,Mid Corp ,555-0105, Active
+6, Diana Prince,diana@example.com,Wonder Inc,555-0106,Inactive
+7,Eve Davis,  eve@example.com,Dev Studios,555-0107,Active
+8,Frank Miller,frank@example.com,Code Labs ,555-0108, Inactive
+9, Grace Lee,grace@example.com, Fast Corp,555-0109,Active
+10,Henry Ford ,henry@example.com,Old Motors,555-0110,Active

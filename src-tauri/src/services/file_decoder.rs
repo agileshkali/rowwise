@@ -5,7 +5,6 @@ pub struct DecodedFile {
     pub content: String,
     pub detected_encoding: String,
     pub confidence: f32,
-    pub was_lossy: bool,
 }
 
 pub struct FileDecoder;
@@ -28,7 +27,6 @@ impl FileDecoder {
                 content: content.to_string(),
                 detected_encoding: "UTF-8".to_string(),
                 confidence: 1.0,
-                was_lossy: false,
             });
         }
 
@@ -47,7 +45,6 @@ impl FileDecoder {
                 content: decoded,
                 detected_encoding,
                 confidence,
-                was_lossy: false, // Latin-1 can represent all byte values
             });
         }
 
@@ -58,7 +55,6 @@ impl FileDecoder {
             content,
             detected_encoding,
             confidence,
-            was_lossy: true,
         })
     }
 

@@ -1,5 +1,4 @@
 use std::fs;
-use std::path::Path;
 use std::io::Cursor;
 use csv::{ReaderBuilder, WriterBuilder};
 
@@ -16,7 +15,7 @@ fn test_whitespace_cleanup_preserves_utf8() {
         .collect::<String>();
 
     println!("Step 1: Decoded content (first 3 lines):");
-    for (i, line) in content_utf8.lines().enumerate().take(3) {
+    for (_i, line) in content_utf8.lines().enumerate().take(3) {
         println!("  {}", line);
     }
 

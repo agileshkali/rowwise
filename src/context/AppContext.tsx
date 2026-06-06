@@ -9,7 +9,7 @@ interface AppContextType {
 
   // File state
   file: FileState | null
-  setFile: (file: FileState) => void
+  setFile: React.Dispatch<React.SetStateAction<FileState | null>>
 
   // Preview state
   preview: PreviewState

@@ -22,6 +22,10 @@ regex = "1.10"
 name = "rowwise"
 path = "src/main.rs"
 
+[lib]
+name = "rowwise"
+path = "src/lib.rs"
+
 [profile.release]
 opt-level = "z"
 lto = true

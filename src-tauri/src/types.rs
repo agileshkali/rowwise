@@ -15,6 +15,10 @@ pub struct AnalysisResult {
     pub malformed_row_count: usize,
     pub rows_with_missing_columns: usize,
     pub rows_with_extra_columns: usize,
+    pub whitespace_cell_count: usize,
+    pub missing_value_count: usize,
+    pub blank_header_count: usize,
+    pub duplicate_header_count: usize,
     pub warnings: Vec<String>,
 }
 
@@ -30,12 +34,10 @@ pub struct PreviewResult {
 
 #[derive(Serialize, Deserialize, Debug, Clone)]
 #[serde(rename_all = "camelCase")]
-pub struct DedupeResult {
-    pub success: bool,
-    pub temp_file_path: String,
-    pub original_rows: usize,
-    pub deduplicated_rows: usize,
-    pub duplicates_removed: usize,
+pub struct FilteredRowsResult {
+    pub headers: Vec<String>,
+    pub rows: Vec<Vec<String>>,
+    pub total_matched: usize,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone)]

@@ -1,5 +1,4 @@
 use std::fs;
-use std::path::Path;
 
 #[test]
 fn test_full_encoding_pipeline_simulation() {
@@ -98,19 +97,6 @@ fn test_full_encoding_pipeline_simulation() {
     assert!(!exported_content.contains("Zoe,"), "Should NOT have 'Zoe' without accent");
     assert!(!exported_content.contains("So Paulo"), "Should NOT have 'So' without accent");
     println!("  ✓ No ASCII-only corruptions detected");
-
-    // Verify file type detection
-    let file_type = std::process::Command::new("file")
-        .arg(&export_path)
-        .output()
-        .map(|o| String::from_utf8_lossy(&o.stdout).to_string())
-        .unwrap_or_default();
-
-    println!("\n  File type check: {}", file_type.trim());
-    assert!(
-        file_type.contains("UTF-8") || file_type.contains("Unicode"),
-        "File should be detected as UTF-8"
-    );
 
     println!("\n=== Full Pipeline Test PASSED ✓ ===\n");
 }

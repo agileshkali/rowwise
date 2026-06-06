@@ -1,10 +1,10 @@
-use csv::{ReaderBuilder, Writer, WriterBuilder};
+use csv::{ReaderBuilder, WriterBuilder};
 use std::collections::HashSet;
 use std::fs::File;
-use std::path::PathBuf;
 use std::io::Cursor;
 use super::csv_reader::CsvReader;
 use super::file_decoder::FileDecoder;
+use crate::utils::csv_utils::is_empty_record;
 
 pub struct DedupeService;
 
@@ -26,6 +26,7 @@ impl DedupeService {
     // Open reader with detected delimiter
     let mut reader = ReaderBuilder::new()
       .delimiter(delimiter as u8)
+      .flexible(true)
       .from_reader(cursor);
 
     // Create output file with same delimiter
@@ -54,6 +55,16 @@ impl DedupeService {
       match result {
         Ok(record) => {
           original_rows += 1;
+
+          // Skip empty rows from duplicate detection, but write them as-is
+          // Empty rows are structural issues, not data duplicates
+          if is_empty_record(&record) {
+            writer
+              .write_record(&record)
+              .map_err(|e| format!("Failed to write record: {}", e))?;
+            deduped_rows += 1;
+            continue;
+          }
 
           // Create a key from the record (entire row as string)
           let key = record.iter().collect::<Vec<_>>().join("\x1F");
@@ -112,6 +123,7 @@ impl DedupeService {
     // Open reader with detected delimiter
     let mut reader = ReaderBuilder::new()
       .delimiter(delimiter as u8)
+      .flexible(true)
       .from_reader(cursor);
 
     // Read headers
@@ -156,6 +168,16 @@ impl DedupeService {
       match result {
         Ok(record) => {
           original_rows += 1;
+
+          // Skip empty rows from duplicate detection, but write them as-is
+          // Empty rows are structural issues, not data duplicates
+          if is_empty_record(&record) {
+            writer
+              .write_record(&record)
+              .map_err(|e| format!("Failed to write record: {}", e))?;
+            deduped_rows += 1;
+            continue;
+          }
 
           // Create a key from selected columns only
           let key = column_indices

@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
+import { invoke } from '@tauri-apps/api/core'
 import { useApp } from '../context/AppContext'
 import { useApp as useAppInner } from '../context/AppContext'
 import { useFileWorkflow } from '../hooks/useFileWorkflow'
@@ -7,6 +8,7 @@ import { IssuePanel } from '../components/IssuePanel'
 import { DataTable } from '../components/DataTable'
 import { LoadingSpinner } from '../components/LoadingSpinner'
 import { IssueType } from '../types/ui-state'
+import { FilteredRowsResult } from '../types/backend'
 
 export function ReviewFixScreen() {
   const {
@@ -15,10 +17,72 @@ export function ReviewFixScreen() {
     isFixing,
     currentlyFixing,
     preview,
+    file,
     goBack,
   } = useApp()
   const { fixByType, fixAll, goToExport } = useFileWorkflow()
   const [showAdvancedDedupe, setShowAdvancedDedupe] = useState(false)
+  const HIGHLIGHTABLE: IssueType[] = ['whitespace', 'empty-rows']
+
+  const [selectedIssueType, setSelectedIssueType] = useState<IssueType | null>(null)
+
+  // Auto-select the first highlightable issue when issues are first detected
+  useEffect(() => {
+    if (selectedIssueType !== null) return
+    const first = detectedIssues.find(i => HIGHLIGHTABLE.includes(i.type))
+    if (first) setSelectedIssueType(first.type)
+  }, [detectedIssues])
+
+  // Clear selection when the selected issue is fixed and removed
+  useEffect(() => {
+    if (selectedIssueType && !detectedIssues.find(i => i.type === selectedIssueType)) {
+      const next = detectedIssues.find(i => HIGHLIGHTABLE.includes(i.type))
+      setSelectedIssueType(next?.type ?? null)
+    }
+  }, [detectedIssues, selectedIssueType])
+
+  const [previewFilter, setPreviewFilter] = useState<'all' | 'missing-values'>('all')
+  const [filteredRows, setFilteredRows] = useState<FilteredRowsResult | null>(null)
+  const [isLoadingFilteredRows, setIsLoadingFilteredRows] = useState(false)
+
+  // Reset filter when missing-values issue is resolved
+  useEffect(() => {
+    if (previewFilter === 'missing-values' && !detectedIssues.some(i => i.type === 'missing-values')) {
+      setPreviewFilter('all')
+    }
+  }, [detectedIssues, previewFilter])
+
+  // When a fix is applied the file path changes — reset to normal preview so the
+  // user isn't left in a filtered view pointing at stale results from the old file.
+  useEffect(() => {
+    setFilteredRows(null)
+    setPreviewFilter('all')
+  }, [file?.filePath])
+
+  // Fetch matching rows from backend when filter activates. If results are already
+  // cached for the current file, return immediately without re-scanning.
+  useEffect(() => {
+    if (previewFilter !== 'missing-values' || !file) return
+    if (filteredRows !== null) return  // cache hit — no scan needed
+    setIsLoadingFilteredRows(true)
+    invoke<FilteredRowsResult>('get_filtered_rows', {
+      filePath: file.filePath,
+      filterType: 'missing-values',
+      limit: 200,
+    })
+      .then(result => setFilteredRows(result))
+      .catch(() => setFilteredRows(null))
+      .finally(() => setIsLoadingFilteredRows(false))
+    // filteredRows intentionally omitted from deps — it's a cache guard, not a
+    // reactive dependency. This effect should only re-run when the filter state
+    // or the file version changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [previewFilter, file?.filePath])
+
+  // Use backend-filtered rows when active; fall back to normal preview
+  const displayRows = previewFilter === 'missing-values' && filteredRows
+    ? filteredRows.rows
+    : preview.rows
 
   const handleFixIssue = async (type: IssueType) => { await fixByType(type) }
   const handleFixAll = async () => { await fixAll() }
@@ -57,22 +121,42 @@ export function ReviewFixScreen() {
         onFixIssue={handleFixIssue}
         onFixAll={handleFixAll}
         showAdvanced={handleShowAdvanced}
+        selectedIssueType={selectedIssueType}
+        onSelectIssue={setSelectedIssueType}
+        onShowFilteredRows={() => setPreviewFilter(prev => prev === 'missing-values' ? 'all' : 'missing-values')}
+        isPreviewFiltered={previewFilter === 'missing-values'}
+        isLoadingFilteredRows={isLoadingFilteredRows}
       />
 
       {/* Preview header — auto height */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
-        <h3 style={{ color: colors.textPrimary, fontSize: '14px', fontWeight: 600, margin: 0 }}>
-          Preview
-        </h3>
-        {preview.totalRows > 0 && (
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <div style={{ display: 'flex', alignItems: 'baseline', gap: '8px' }}>
+          <h3 style={{ color: colors.textPrimary, fontSize: '14px', fontWeight: 600, margin: 0 }}>
+            Preview
+          </h3>
+          {previewFilter === 'missing-values' && filteredRows && (
+            <span style={{ fontSize: '12px', color: colors.warning }}>
+              {filteredRows.totalMatched === filteredRows.rows.length
+                ? `— Showing all ${filteredRows.rows.length.toLocaleString()} rows with missing values`
+                : `— Showing ${filteredRows.rows.length.toLocaleString()} of ${filteredRows.totalMatched.toLocaleString()} rows with missing values`
+              }
+            </span>
+          )}
+          {previewFilter === 'missing-values' && isLoadingFilteredRows && (
+            <span style={{ fontSize: '12px', color: colors.textSecondary }}>
+              — Scanning file…
+            </span>
+          )}
+        </div>
+        {preview.totalRows > 0 && previewFilter === 'all' && (
           <span style={{ fontSize: '12px', color: colors.textSecondary }}>
             {preview.totalRows.toLocaleString()} rows · {preview.headers.length} columns
           </span>
         )}
       </div>
 
-      {/* Table — flex: 1 fills all remaining space */}
-      <div style={{ flex: 1, minHeight: 0, overflow: 'hidden' }}>
+      {/* Table — flex: 1 fills remaining space, min-height ensures usable size regardless of issue count */}
+      <div style={{ flex: 1, minHeight: '280px', overflow: 'hidden' }}>
         {preview.isLoading ? (
           <LoadingSpinner message="Loading preview..." />
         ) : preview.error ? (
@@ -90,34 +174,29 @@ export function ReviewFixScreen() {
           </div>
         ) : (
           <DataTable
-            headers={preview.headers}
-            rows={preview.rows}
-            totalRows={preview.totalRows}
+            headers={filteredRows?.headers ?? preview.headers}
+            rows={displayRows}
+            totalRows={
+              previewFilter === 'missing-values' && filteredRows
+                ? filteredRows.totalMatched
+                : preview.totalRows
+            }
             fillHeight
+            highlightIssue={selectedIssueType}
           />
         )}
       </div>
 
-      {/* Footer row — Export CTA + Dedupe-by-column hint */}
+      {/* Footer row — Export CTA */}
       <div
         style={{
           display: 'flex',
-          justifyContent: 'space-between',
+          justifyContent: 'flex-end',
           alignItems: 'center',
           paddingTop: spacing.sm,
           borderTop: `1px solid ${colors.border}`,
         }}
       >
-        {detectedIssues.some(i => i.type === 'duplicates') && (
-          <button
-            className="btn-secondary"
-            onClick={() => setShowAdvancedDedupe(true)}
-            style={{ fontSize: '12px', color: colors.textSecondary }}
-          >
-            Deduplicate by Column
-          </button>
-        )}
-
         <button
           className="btn-primary"
           onClick={goToExport}

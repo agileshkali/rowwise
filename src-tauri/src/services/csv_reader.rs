@@ -44,36 +44,71 @@ impl CsvReader {
       .map(|h| h.to_string())
       .collect::<Vec<_>>();
 
-    // Count total rows
+    // Count rows the csv reader sees (blank lines are skipped silently)
     let mut total_rows = 0;
     for _ in reader.records() {
       total_rows += 1;
     }
+
+    // Add blank lines that the csv reader skipped
+    let content = Self::decode_file(file_path)?;
+    let blank_lines = content.lines().skip(1).filter(|l| l.trim().is_empty()).count();
+    total_rows += blank_lines;
 
     Ok((headers, total_rows, delimiter))
   }
 
   /// Read first N rows from CSV file
   pub fn read_preview(file_path: &str, max_rows: usize) -> Result<Vec<Vec<String>>, String> {
-    let (mut reader, _) = Self::create_reader(file_path)?;
+    let content = Self::decode_file(file_path)?;
+    let delimiter = detect_delimiter(&content);
+
+    // Determine header column count so blank lines can be injected as
+    // empty rows with the correct number of fields. The csv crate silently
+    // skips blank lines — we replace them before parsing so users can see
+    // where empty rows exist in the preview.
+    let header_col_count = content
+      .lines()
+      .next()
+      .map(|h| h.split(delimiter).count())
+      .unwrap_or(1);
+    let empty_row_repr = vec![""; header_col_count].join(&delimiter.to_string());
+
+    // Replace blank data lines with empty CSV rows before parsing.
+    // Only process header + first max_rows lines — no need to iterate the entire
+    // file when the preview only shows max_rows rows.
+    let processed: String = content
+      .lines()
+      .take(max_rows + 1)
+      .enumerate()
+      .map(|(i, line)| {
+        if i > 0 && line.trim().is_empty() {
+          empty_row_repr.clone()
+        } else {
+          line.to_string()
+        }
+      })
+      .collect::<Vec<_>>()
+      .join("\n");
+
+    let bytes = processed.into_bytes();
+    let cursor = Cursor::new(bytes);
+    let mut reader = ReaderBuilder::new()
+      .delimiter(delimiter as u8)
+      .flexible(true)
+      .from_reader(cursor);
+
     let mut rows = vec![];
 
     for result in reader.records() {
       if rows.len() >= max_rows {
         break;
       }
-
       match result {
         Ok(record) => {
-          let row = record
-            .iter()
-            .map(|f| f.to_string())
-            .collect::<Vec<_>>();
-          rows.push(row);
+          rows.push(record.iter().map(|f| f.to_string()).collect::<Vec<_>>());
         }
-        Err(_) => {
-          continue;
-        }
+        Err(_) => continue,
       }
     }
 

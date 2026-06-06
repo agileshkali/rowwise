@@ -14,6 +14,10 @@ export type AnalysisResult = {
   malformedRowCount: number
   rowsWithMissingColumns: number
   rowsWithExtraColumns: number
+  whitespaceCellCount: number
+  missingValueCount: number
+  blankHeaderCount: number
+  duplicateHeaderCount: number
   warnings: string[]
 }
 
@@ -29,6 +33,12 @@ export type CleanupResult = {
   success: boolean
   tempFilePath: string
   rowsProcessed: number
+}
+
+export type FilteredRowsResult = {
+  headers: string[]
+  rows: string[][]
+  totalMatched: number
 }
 
 export type ExportResult = {

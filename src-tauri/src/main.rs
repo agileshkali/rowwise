@@ -3,6 +3,7 @@
 mod commands;
 mod types;
 mod services;
+mod utils;
 
 fn main() {
   tauri::Builder::default()
@@ -10,6 +11,7 @@ fn main() {
     .invoke_handler(tauri::generate_handler![
       commands::analyze::analyze_file,
       commands::preview::get_preview,
+      commands::preview::get_filtered_rows,
       commands::dedup::remove_duplicates,
       commands::dedup::deduplicate_by_columns,
       commands::normalize::normalize_delimiter,

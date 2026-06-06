@@ -2,7 +2,7 @@
  * UI State Types for the Refactored UI
  */
 
-export type IssueType = 'duplicates' | 'empty-rows' | 'encoding' | 'structure'
+export type IssueType = 'duplicates' | 'empty-rows' | 'encoding' | 'structure' | 'delimiter' | 'whitespace' | 'blank-headers' | 'duplicate-headers' | 'missing-values'
 
 export interface DetectedIssue {
   type: IssueType
@@ -10,6 +10,7 @@ export interface DetectedIssue {
   message: string
   count?: number
   severity: 'warning' | 'error'
+  fixable?: boolean  // false = informational card only, no Fix button shown
 }
 
 export interface FixedIssue {

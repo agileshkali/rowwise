@@ -35,6 +35,10 @@ pub async fn analyze_file(file_path: String) -> Result<AnalysisResult, String> {
     malformed_row_count: metadata.malformed_row_count,
     rows_with_missing_columns: metadata.rows_with_missing_columns,
     rows_with_extra_columns: metadata.rows_with_extra_columns,
+    whitespace_cell_count: metadata.whitespace_cell_count,
+    missing_value_count: metadata.missing_value_count,
+    blank_header_count: metadata.blank_header_count,
+    duplicate_header_count: metadata.duplicate_header_count,
     warnings,
   })
 }

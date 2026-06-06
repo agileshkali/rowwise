@@ -26,6 +26,7 @@ impl NormalizeService {
     // Open reader with detected delimiter
     let mut reader = ReaderBuilder::new()
       .delimiter(original_delimiter as u8)
+      .flexible(true)
       .from_reader(cursor);
 
     // Create output file with comma delimiter

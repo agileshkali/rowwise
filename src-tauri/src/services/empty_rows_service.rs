@@ -1,6 +1,5 @@
 use csv::{ReaderBuilder, WriterBuilder};
 use std::fs::File;
-use std::io::Cursor;
 use super::csv_reader::CsvReader;
 use super::file_decoder::FileDecoder;
 
@@ -40,6 +39,7 @@ impl EmptyRowsService {
       .map_err(|e| format!("Failed to open intermediate file: {}", e))?;
     let mut reader = ReaderBuilder::new()
       .delimiter(delimiter as u8)
+      .flexible(true)
       .from_reader(input);
 
     // Create output file with same delimiter
